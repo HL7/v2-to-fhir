@@ -15,6 +15,20 @@ created:
     UI, following customer review of add-fhir-r6-support's deferred single-group
     approach.
 updated:
+  - date: '2026-09-23T11:39:54.143Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T11:39:54.148Z
+    summary: >-
+      Correct: the main build itself is genuinely multi-version now via
+      per-release groups, not just an untouched single-version build alongside a
+      separate transform.
   - date: '2026-09-23T11:28:22.042Z'
     user: boonek
     agent:
@@ -316,11 +330,19 @@ actually has rows tagged with them.
   Incubator Version tag, scoped per page to only the tags actually present on it.
 - `ig-publication/r6-package-transform`: an automated, post-build, content-blind schema
   transform producing genuinely R6-shaped `ConceptMap` resources from the already-built
-  R4-shaped output, packaged separately and linked from the main IG page — distinct from
-  (and does not modify) `ig-publication/single-version-build`'s existing behavior for the
-  main IG build itself, which continues to target exactly one release.
+  R4-shaped output, packaged separately and linked from the main IG page.
 
 ### Modified Capabilities
+- `ig-publication/single-version-build`: **the main build itself is genuinely
+  multi-version now, not single-version with a separate transform bolted on.** The
+  toolchain-level declaration (`sushi-config.yaml`'s `fhirVersion`) stays singular — the IG
+  Publisher/SUSHI still validate against one core package — but the baseline requirement's
+  claim that a FHIR release is "declared once for the whole IG rather than per artifact or
+  per page" is no longer accurate: per-release groups make per-artifact (indeed per-group)
+  release targeting exactly what a single build now does, by design. The `r6-package-
+  transform` capability above is a separate, additional output layered on top of this
+  already-multi-version build, not a workaround for keeping the build itself single-
+  version.
 - `mapping-conversion/link-resolution`: `add-fhir-r6-support` made this resolve one
   release's answer per element (primary tag, falling back to the other if unresolvable).
   This change replaces that single-answer-per-element behavior with per-release-group

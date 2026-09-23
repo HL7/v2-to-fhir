@@ -15,6 +15,32 @@ created:
     grouping-key extension in ConverterImpl.store(), target/targetVersion
     construction per artifact type, and the toggle mechanism.
 updated:
+  - date: '2026-09-23T11:40:25.496Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T11:40:25.497Z
+    summary: >-
+      Add a Decision explaining the toolchain-declaration-vs-content-level
+      distinction for single-version-build.
+  - date: '2026-09-23T11:40:10.807Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T11:40:10.807Z
+    summary: >-
+      Move the single-version-build claim from Non-Goals to Goals - it IS being
+      modified.
   - date: '2026-09-23T11:28:05.555Z'
     user: boonek
     agent:
@@ -149,6 +175,12 @@ Also a goal, scoped back in during review (see proposal.md): a mechanical, conte
 post-build transform producing genuinely R6-shaped `ConceptMap` resources from the
 already-built R4-shaped output, packaged and downloadable separately from the main IG.
 
+Also a goal: the main build's own content is genuinely multi-version now (per-release
+groups within a single build), which is a real modification to
+`ig-publication/single-version-build`'s baseline requirement — not something this design
+avoids touching. Only the toolchain-level declaration (`sushi-config.yaml`'s
+`fhirVersion`) stays singular; see Decisions below.
+
 **Non-Goals:**
 - Detecting whether two releases' resolved content actually differs before deciding to
   split into two groups — per the proposal's resolved Open Question 1, the system always
@@ -156,11 +188,23 @@ already-built R4-shaped output, packaged and downloadable separately from the ma
 - Producing a fully NPM-package-conformant R6 package (matching everything the IG
   Publisher's own `output/package.tgz` does) — see the transform's packaging Decision
   below for the simpler starting point.
-- Modifying `ig-publication/single-version-build`'s existing behavior for the main IG
-  build itself — it continues to target exactly one release; the R6 package is a wholly
-  separate, additional output alongside it, not a change to how the main build works.
+- Changing the toolchain-level FHIR release declaration itself (`sushi-config.yaml`'s
+  `fhirVersion: 4.0.1`) — that stays as-is; what changes is what a single build's
+  *content* is allowed to express, not what release the build/publish toolchain targets.
 
 ## Decisions
+
+### `single-version-build`'s "single version" now means toolchain declaration, not content
+Two different things were previously conflated under "the IG targets one FHIR release":
+(1) what `sushi-config.yaml` declares and what core FHIR package SUSHI/the IG Publisher
+validate against, and (2) what FHIR release(s) an individual generated resource's content
+actually expresses. This design keeps (1) singular (still `fhirVersion: 4.0.1`, still one
+IG Publisher run, still one core package loaded) but deliberately makes (2) plural for any
+artifact whose rows are tagged for more than one release — that's the entire point of
+per-release groups. `openspec/specs/ig-publication/single-version-build/spec.md`'s
+baseline requirement conflated these two into one claim ("declared once for the whole IG
+rather than per artifact or per page"); this change's delta splits them apart rather than
+declaring the whole requirement void.
 
 ### Grouping key becomes `(target-system, release)`, not `target-system` alone
 Extend `store()`'s grouping key from `row.fhirCodeSystem` alone to a composite of
