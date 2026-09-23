@@ -15,6 +15,67 @@ created:
     UI, following customer review of add-fhir-r6-support's deferred single-group
     approach.
 updated:
+  - date: '2026-09-23T04:43:14.342Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T04:43:14.343Z
+    summary: >-
+      Add a new open question for the r6-package-transform's implementation
+      specifics.
+  - date: '2026-09-23T04:43:05.685Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T04:43:05.687Z
+    summary: >-
+      Add impact bullets for the new post-build transform tool, its packaging,
+      and the main-page download link.
+  - date: '2026-09-23T04:42:54.725Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T04:42:54.725Z
+    summary: Add the r6-package-transform capability.
+  - date: '2026-09-23T04:42:46.817Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T04:42:46.818Z
+    summary: Add the post-build transform bullet to What Changes.
+  - date: '2026-09-23T04:42:36.539Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T04:42:36.541Z
+    summary: >-
+      Scope the automated post-build R4->R6 mechanical transform and
+      separate-package download back into this change, per user discussion.
   - date: '2026-09-23T03:56:17.400Z'
     user: boonek
     agent:
@@ -145,6 +206,28 @@ inside `sushi-config.yaml`'s existing single `fhirVersion: 4.0.1` declaration, c
 with the Stage 4b spike's finding (the IG Publisher doesn't validate `group.target`/
 `group.element.target.code` against the loaded core package at all).
 
+**Scoped back in during review:** `add-fhir-r6-support`'s proposal deferred emitting a
+genuinely R6-shaped `ConceptMap` (`relationship` instead of `equivalence`,
+`dependsOn.attribute`+`additionalAttribute` instead of `dependsOn.property`,
+`sourceScope[x]`/`targetScope[x]` instead of `source`/`target`) as separate future work,
+reasoning that it would force every existing consumer of today's R4-shaped output to
+change their parsing before they're ready to. That reasoning holds — but it turns out the
+per-release-group mechanism above is the key piece that makes emitting a genuinely
+R6-shaped resource *safe* to do *without* touching existing consumers at all: once a V2
+concept's R4-vs-R6 divergence is already resolved into separate groups inside the R4-shaped
+resource (as above), a **mechanical, content-blind, post-build transform** — running after
+the IG Publisher, operating on the already-produced R4-shaped `ConceptMap` resources, not
+on FSH source — can rewrite each resource into a genuinely R6-shaped one using the
+`add-fhir-r6-support` archived design's already-researched rewrite rules (a 2-value
+`equivalence`→`relationship` lookup; `dependsOn.property`→`dependsOn.attribute` against 3
+fixed `additionalAttribute` declarations; `source`/`target`→`sourceScope[x]`/
+`targetScope[x]`) without ever needing to know *why* any group's content is what it is.
+The divergence-handling work already happened at generation time; the transform only needs
+to translate schema, never content. The transformed R6 resources are packaged separately
+and linked from the main IG page as a distinct download — existing consumers who read the
+published R4-shaped IG see no change at all; a consumer who wants genuinely R6-native
+resources downloads the separate package instead.
+
 Alongside the emission change, the customer wants the generated intro tables (the
 human-readable HTML reproduction of each artifact's source spreadsheet, currently emitted
 by each `*Converter.writeIntro()`) to let a reader control which release(s)' rows are
@@ -188,6 +271,12 @@ actually has rows tagged with them.
   server round-trip. Each button click writes its on/off state under a stable key (e.g.
   `v2fhir-show-R6`); a small shared script, included on every intro-table page, reads it
   back and applies the saved state on load.
+- **New: an automated, post-build mechanical transform** producing a genuinely R6-shaped
+  `ConceptMap` package from the already-built R4-shaped output, reusing
+  `add-fhir-r6-support`'s archived rewrite-rule research. Runs after the IG Publisher, not
+  as part of `Convert`/SUSHI. Packaged separately from the main IG build and linked from
+  the main IG page as a distinct download, rather than being merged into the same
+  published pages as the R4-shaped output.
 
 ## Capabilities
 
@@ -199,6 +288,11 @@ actually has rows tagged with them.
 - `ig-generation/version-toggle-ui`: Bootstrap-styled, JS-driven show/hide controls on
   generated intro-table pages, letting a reader filter visible rows by FHIR release or
   Incubator Version tag, scoped per page to only the tags actually present on it.
+- `ig-publication/r6-package-transform`: an automated, post-build, content-blind schema
+  transform producing genuinely R6-shaped `ConceptMap` resources from the already-built
+  R4-shaped output, packaged separately and linked from the main IG page — distinct from
+  (and does not modify) `ig-publication/single-version-build`'s existing behavior for the
+  main IG build itself, which continues to target exactly one release.
 
 ### Modified Capabilities
 - `mapping-conversion/link-resolution`: `add-fhir-r6-support` made this resolve one
@@ -229,6 +323,15 @@ actually has rows tagged with them.
   today would need to start iterating all groups to see R6 content — worth calling out
   explicitly to whoever reviews/merges this, even though it's not this project's problem to
   fix in downstream tooling.
+- **New: a post-build transform tool** (language/runtime TBD in design.md) that reads the
+  built R4-shaped `ConceptMap` JSON/XML from `output/`, applies the mechanical R4→R6
+  rewrite rules, and writes the result to a new, separately-packaged location — not part of
+  `output/`'s published IG pages.
+- **Release/build process** (`build.bat`, `.github/workflows/*`, `_genonce.bat`'s
+  invocation) needs a new step to run this transform after the IG Publisher completes, and
+  a packaging step (zip or similar) for the transformed R6 resources.
+- **The main IG page** (this IG's landing/index content, likely `input/pagecontent/index.md`
+  or equivalent) needs a new download link to the separately-packaged R6 resources.
 
 ## Open Questions Carried Into design.md
 
@@ -269,6 +372,13 @@ actually has rows tagged with them.
    `ConceptMap` targets R4 plus *at most one* of {R6, a single Incubator Version name} —
    never R6 and an incubator simultaneously for the same artifact — so the combinatorial
    mechanism is designed for general N but never exercised past N=2 in this edition.
+
+6. **`r6-package-transform` implementation specifics:** what language/runtime the
+   transform tool is written in (reusing `Convert`'s own Java, since it already has the
+   rewrite rules researched and the `Row` data model in hand, vs. a standalone script);
+   exact package format for the separately-downloadable R6 resources (a `.zip`/`.tgz`
+   alongside the IG's own package, or something else); and where on the main IG page the
+   download link belongs. All implementation-level "how," appropriate for design.md.
 
 **Still open, not carried further into design.md — pending external input:** the exact
 `http://hl7.org/fhir/StructureDefinition/{TypeName}` citation from Gino Canessa/TSC-FMG
