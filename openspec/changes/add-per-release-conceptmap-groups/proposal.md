@@ -15,6 +15,19 @@ created:
     UI, following customer review of add-fhir-r6-support's deferred single-group
     approach.
 updated:
+  - date: '2026-09-23T11:28:22.042Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T11:28:22.043Z
+    summary: >-
+      Fix the now-resolved asset-location TBD and the now-stale not-yet-archived
+      reference.
   - date: '2026-09-23T05:05:24.491Z'
     user: boonek
     agent:
@@ -323,14 +336,12 @@ actually has rows tagged with them.
 - `src/main/java/org/hl7/v2tofhir/{Message,Segment,Datatype,ConceptMap}Converter.java` —
   each `writeIntro()` needs to emit the new per-row version-tag attribute on generated
   `<tr>` elements.
-- A new shared CSS/JS asset (exact location TBD — likely `input/includes/` or a new
-  `input/images`/`input/js`-equivalent folder, whatever this IG's template already supports
-  for page-level script/style includes) for the toggle buttons and their show/hide logic.
-- `openspec/specs/mapping-conversion/link-resolution/spec.md` and the not-yet-archived
-  `openspec/changes/add-fhir-r6-support/specs/mapping-conversion/link-resolution/spec.md` —
-  this change's delta is against the *post-`add-fhir-r6-support`* behavior, which isn't yet
-  in the archived baseline; design.md should be explicit about which starting point each
-  requirement deltas from.
+- The toggle buttons' JS/CSS are real, single-copy shared build assets, not per-page
+  content — see design.md for the confirmed location within this IG's existing template
+  asset mechanism (`template/content/assets/`).
+- `openspec/specs/mapping-conversion/link-resolution/spec.md` — this change's delta
+  builds on `add-fhir-r6-support`'s behavior, now folded into that baseline file (that
+  change was archived during this change's review).
 - Consumers of the published IG's `ConceptMap` resources gain additional `group`s on
   artifacts with release-differentiated content; a consumer that only ever read `group[0]`
   today would need to start iterating all groups to see R6 content — worth calling out

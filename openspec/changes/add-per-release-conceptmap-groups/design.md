@@ -15,6 +15,58 @@ created:
     grouping-key extension in ConverterImpl.store(), target/targetVersion
     construction per artifact type, and the toggle mechanism.
 updated:
+  - date: '2026-09-23T11:28:05.555Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T11:28:05.555Z
+    summary: Remove the now-resolved open question about the asset mechanism.
+  - date: '2026-09-23T11:27:43.101Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T11:27:43.102Z
+    summary: >-
+      Remove the obsolete per-page-duplication risk, now that the design uses
+      real shared assets.
+  - date: '2026-09-23T11:27:26.138Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T11:27:26.138Z
+    summary: >-
+      Remove the now-wrong Non-Goal - a real shared build asset IS what's being
+      built, using the template's existing mechanism.
+  - date: '2026-09-23T11:27:07.430Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T11:27:07.435Z
+    summary: >-
+      Correct the toggle UI asset decision: use the IG template's existing
+      shared-asset mechanism (project.css, fragment-pageend.html) instead of
+      per-page inline duplication, per user correction - JS/CSS must be build
+      assets, not repeated per page.
   - date: '2026-09-23T05:05:12.562Z'
     user: boonek
     agent:
@@ -101,8 +153,6 @@ already-built R4-shaped output, packaged and downloadable separately from the ma
 - Detecting whether two releases' resolved content actually differs before deciding to
   split into two groups — per the proposal's resolved Open Question 1, the system always
   splits when release-partitioning applies; it never tries to deduplicate.
-- A general, IG-wide shared static-asset pipeline for the toggle UI's JS/CSS — see
-  Decisions below for the chosen, simpler approach.
 - Producing a fully NPM-package-conformant R6 package (matching everything the IG
   Publisher's own `output/package.tgz` does) — see the transform's packaging Decision
   below for the simpler starting point.
@@ -186,17 +236,31 @@ tag's name directly), then concatenate in a fixed priority order (`R4`, then `R6
 other name alphabetically) so `"R4R6"` is always produced, never `"R6R4"`. This class is
 emitted directly on the generated `<tr>`.
 
-### Toggle UI: shared script embedded per-page, not a single external asset
-The toggle buttons' JS (button click handlers, `localStorage` read/write, `display`
-recompute for combo-classes) and minimal CSS are embedded directly in each generated
-intro-table fragment (`introWriter`'s output), the same way today's intro tables already
-emit raw HTML directly. **Alternative considered:** a single external `.js`/`.css` file
-referenced from every page. Rejected for this change: this project's `input/` tree has no
-existing static-asset pipeline to extend (confirmed — no `.js`/`.css` files anywhere under
-`input/` today), and researching/introducing one is a bigger, separate concern from the
-toggle behavior itself. Per-page embedding is mildly repetitive (~270 files) but requires
-no new build-pipeline plumbing and is easy to migrate to a shared asset later without any
-behavior change, if the duplication becomes a real maintenance problem.
+### Toggle UI: real shared build assets, using the IG template's existing mechanism
+The toggle buttons' JS and CSS are genuine, single-copy build assets, not duplicated per
+page. The HL7 IG Publisher template this project already uses has an existing, standard
+mechanism for exactly this, confirmed by inspecting the built output and the `template/`
+directory (not guessed):
+
+- **CSS** goes directly into `template/content/assets/css/project.css` — this file
+  already exists specifically as this template's project-customization point, and is
+  already `<link>`-referenced on every generated page today (confirmed live in
+  `output/ConceptMap-datatype-cwe-to-quantity.html`'s `<head>`, alongside the template's
+  other stylesheets). No new reference needs adding — appending our rules to the existing
+  file is enough.
+- **JS** is a new file, `template/content/assets/js/version-toggle.js`, referenced by
+  adding one `<script src="{{site.data.info.assets}}assets/js/version-toggle.js"></script>`
+  line to `template/includes/fragment-pageend.html` — the exact same mechanism already
+  used there for every other site-wide script (`jquery.js`, `window-hash.js`, etc.), which
+  is confirmed included on every generated page, including the auto-generated `ConceptMap`
+  instance pages the intro tables render on (not just hand-authored `pagecontent` pages).
+
+This means no new build-pipeline plumbing is needed at all — both files are inside the
+`template/` tree this project already ships and the IG Publisher already copies into
+`output/assets/` on every build. The earlier per-page-inline-embedding idea in an earlier
+draft of this design was wrong: it would have duplicated the same script/style block into
+~270 generated files for no reason, when the template already provides exactly the
+single-copy mechanism needed.
 
 ### `localStorage` key schema
 One key per tag actually rendered anywhere, `v2fhir-show-<TAG>` (e.g. `v2fhir-show-R4`,
@@ -260,9 +324,6 @@ pure packaging-format change with no effect on the transform logic itself.
   `group[N]` index (rather than checking `group.target`) could break. Mitigation: this is
   the same class of risk `add-fhir-r6-support`'s proposal already flagged for consumers that
   only read `group[0]`; document it the same way for whoever reviews/merges this.
-- **Per-page inline JS/CSS duplication** (~270 files) → larger generated-file diffs and
-  minor page-weight overhead. Mitigation: accepted for this change; migrating to a shared
-  asset later is a pure refactor with no behavior change if it becomes a real problem.
 - **Untagged rows retroactively gaining `group.targetVersion = "4.0.1"`** → every existing
   structural `ConceptMap`'s FSH output changes, even where nothing about the mapping itself
   changed. Mitigation: this is intentional (see Decisions); flagged here so it isn't mistaken
@@ -298,8 +359,3 @@ verification fails.
    and grouping mechanisms are built to accept whatever tag string arrives without special-
    casing, so this doesn't block implementing the R4/R6 case; it only blocks fully
    exercising the Incubator Version path until a real sample exists.
-2. **Per-page inline vs. shared external JS/CSS asset** — the per-page-embedding decision
-   above is deliberately the simpler starting point; whether this project's IG template
-   supports a cleaner shared-asset inclusion mechanism is worth a short follow-up look if
-   the duplication proves annoying in practice, but doesn't change any observable behavior
-   either way.
