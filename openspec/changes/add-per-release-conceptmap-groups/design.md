@@ -14,7 +14,46 @@ created:
     Design doc for per-release ConceptMap groups and the version-toggle UI:
     grouping-key extension in ConverterImpl.store(), target/targetVersion
     construction per artifact type, and the toggle mechanism.
-updated: []
+updated:
+  - date: '2026-09-23T05:05:12.562Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T05:05:12.562Z
+    summary: >-
+      Add transform-specific risks and update the migration plan to sequence all
+      three pieces of work.
+  - date: '2026-09-23T05:04:40.966Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T05:04:40.966Z
+    summary: >-
+      Add Decisions covering the transform's operating model, verified
+      group.source/target non-rename, library choice, and packaging.
+  - date: '2026-09-23T05:04:20.829Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T05:04:20.833Z
+    summary: >-
+      Move genuinely-R6-shaped ConceptMap emission from Non-Goals to Goals, now
+      that it's scoped back in as the r6-package-transform capability.
 change_request: add-per-release-conceptmap-groups
 document_type:
   - design
@@ -54,15 +93,22 @@ implements.
 - Make the toggle UI's underlying data (the combo-class) a pure function of a row's already-
   parsed tags, computed once at conversion time, not recomputed or stored elsewhere.
 
+Also a goal, scoped back in during review (see proposal.md): a mechanical, content-blind,
+post-build transform producing genuinely R6-shaped `ConceptMap` resources from the
+already-built R4-shaped output, packaged and downloadable separately from the main IG.
+
 **Non-Goals:**
-- Emitting a genuinely R6-shaped `ConceptMap` (`relationship`, `dependsOn.attribute`,
-  `sourceScope[x]`/`targetScope[x]`) — still out of scope, per `add-fhir-r6-support`'s
-  original deferral, unaffected by this change.
 - Detecting whether two releases' resolved content actually differs before deciding to
   split into two groups — per the proposal's resolved Open Question 1, the system always
   splits when release-partitioning applies; it never tries to deduplicate.
 - A general, IG-wide shared static-asset pipeline for the toggle UI's JS/CSS — see
   Decisions below for the chosen, simpler approach.
+- Producing a fully NPM-package-conformant R6 package (matching everything the IG
+  Publisher's own `output/package.tgz` does) — see the transform's packaging Decision
+  below for the simpler starting point.
+- Modifying `ig-publication/single-version-build`'s existing behavior for the main IG
+  build itself — it continues to target exactly one release; the R6 package is a wholly
+  separate, additional output alongside it, not a change to how the main build works.
 
 ## Decisions
 
@@ -158,6 +204,55 @@ One key per tag actually rendered anywhere, `v2fhir-show-<TAG>` (e.g. `v2fhir-sh
 point of persistence across navigation is that the same tag means the same thing on every
 page it appears on.
 
+### `r6-package-transform` operates on built JSON, not FSH source
+Per the confirmed operating model: the transform runs *after* the IG Publisher, reading
+the already-produced R4-shaped `ConceptMap` JSON resources from `output/`, not `Convert`'s
+in-memory `Row` data (which no longer exists by that point in the build). This is a
+genuinely separate process step, not a second code path inside `store()`.
+
+### Verified: `group.source`/`group.target` are NOT renamed in R6
+`add-fhir-r6-support`'s archived research flagged this as unverified. Checked live against
+`https://hl7.org/fhir/6.0.0-snapshot1/conceptmap.html` for this design: R6's own
+specification text states an element exists "for each concept or field in the
+`sourceScope` value set or **`group.source`** code system" — confirming only the
+*top-level* `ConceptMap.source[x]`/`target[x]` (today's `sourceUri`/`targetUri`) are renamed
+to `sourceScope[x]`/`targetScope[x]`. `group.source`, `group.target`,
+`group.element.code`, and `group.element.target.code` keep their R4 names unchanged. Only
+`group.element.target.equivalence` (→ `relationship`) and
+`group.element.target.dependsOn.property`/`.value` (→ `dependsOn.attribute`/`.valueString`,
+against 3 fixed `ConceptMap.additionalAttribute` declarations) actually change shape,
+exactly as `add-fhir-r6-support`'s research already concluded for those two.
+
+### Transform implementation: a new class in this same Maven project, using a generic JSON library
+Reuses this project's existing Java toolchain and build (`mvn package`) rather than
+introducing a second language/runtime. A generic JSON tree library (Jackson databind is
+the natural choice — needs the project's standard dependency-vetting pass, per
+`CLAUDE.md`, before actually being added) is sufficient: the rewrite rules are few, fixed,
+and mechanical, so full HAPI FHIR structure classes (with their own validation and much
+larger dependency footprint) aren't needed for this narrow a transform.
+
+**Alternative considered:** a standalone script (Python, jq) operating directly on the
+JSON. Rejected for consistency — this project has exactly one build/toolchain today, and
+a second language would mean a second thing to keep working, for no real benefit here.
+
+### Which groups make it into the R6 package
+A `ConceptMap`'s groups are filtered before the schema rewrite: a group whose
+`group.targetVersion` is explicitly `"4.0.1"` is dropped (it's R4-only content, out of
+place in a genuinely R6 resource); every other group — `targetVersion = "6.0.0"`, or no
+`targetVersion` at all (Table-type groups targeting an external terminology, unaffected by
+release per `mapping-conversion/per-release-groups`) — is kept and rewritten. A
+`ConceptMap` left with zero groups after filtering (every group was R4-only) is excluded
+from the R6 package entirely rather than emitted empty.
+
+### Packaging: a plain archive of the transformed resources, not a full FHIR NPM package
+The R6 package is a `.zip`/`.tgz` of the transformed `ConceptMap` JSON files, linked from
+`input/pagecontent/index.md` (this IG's landing page — confirmed the actual file). This is
+deliberately simpler than replicating everything the IG Publisher's own
+`output/package.tgz` does (a full FHIR NPM package with its own manifest, dependency
+declarations, etc.) — sufficient for "download the R6-shaped resources," not intended to
+be `npm install`-able as a proper FHIR package. Upgrading to a full NPM package later is a
+pure packaging-format change with no effect on the transform logic itself.
+
 ## Risks / Trade-offs
 
 - **Renumbering `group[N]` indices** for existing Table-type maps that already have
@@ -172,14 +267,29 @@ page it appears on.
   structural `ConceptMap`'s FSH output changes, even where nothing about the mapping itself
   changed. Mitigation: this is intentional (see Decisions); flagged here so it isn't mistaken
   for an unintended regression when reviewing the diff.
+- **A `ConceptMap` whose only groups are R4-only gets silently excluded from the R6
+  package** (see "Which groups make it into the R6 package") → someone browsing the R6
+  package alone could miss that an artifact exists at all, since it's simply absent rather
+  than present-but-empty. Mitigation: this is the correct behavior (an R6 package
+  shouldn't contain empty resources), but worth documenting explicitly wherever the R6
+  package's own contents are described, so "missing" reads as "not yet R6-relevant," not
+  "broken."
+- **This local environment's IG Publisher run already fails to produce `output/package.tgz`**
+  (`Error generating combined package ... The system cannot find the file specified`,
+  observed during this change's own verification builds) — a pre-existing, unrelated local
+  toolchain issue (unconfirmed cause; not introduced by this change). Mitigation: verify
+  the R6 transform against a environment where the main package step actually succeeds
+  (e.g. CI) before concluding the transform itself works end-to-end locally.
 
 ## Migration Plan
 
 No runtime/deployed system to migrate — this is build tooling, same as
-`add-fhir-r6-support`. Land the emission change (`ConverterImpl.store()` grouping) and the
-toggle UI change independently verifiable: confirm the full corpus still converts and
-publishes cleanly after the grouping change alone, before adding the toggle UI on top.
-Rollback is a normal `git revert` if either step's build verification fails.
+`add-fhir-r6-support`. Land in three independently-verifiable steps: (1) the emission
+change (`ConverterImpl.store()` grouping) — confirm the full corpus still converts and
+publishes cleanly; (2) the toggle UI on top of that; (3) the `r6-package-transform` tool,
+verified against (1)'s already-confirmed-good build output before wiring the main IG
+page's download link to it. Rollback is a normal `git revert` per step if that step's own
+verification fails.
 
 ## Open Questions
 

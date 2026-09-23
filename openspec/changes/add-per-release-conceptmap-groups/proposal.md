@@ -15,6 +15,19 @@ created:
     UI, following customer review of add-fhir-r6-support's deferred single-group
     approach.
 updated:
+  - date: '2026-09-23T05:05:24.491Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T05:05:24.492Z
+    summary: >-
+      Resolve Open Question 6 now that design.md's Decisions settle the
+      transform's implementation specifics.
   - date: '2026-09-23T04:43:14.342Z'
     user: boonek
     agent:
@@ -373,12 +386,15 @@ actually has rows tagged with them.
    never R6 and an incubator simultaneously for the same artifact — so the combinatorial
    mechanism is designed for general N but never exercised past N=2 in this edition.
 
-6. **`r6-package-transform` implementation specifics:** what language/runtime the
-   transform tool is written in (reusing `Convert`'s own Java, since it already has the
-   rewrite rules researched and the `Row` data model in hand, vs. a standalone script);
-   exact package format for the separately-downloadable R6 resources (a `.zip`/`.tgz`
-   alongside the IG's own package, or something else); and where on the main IG page the
-   download link belongs. All implementation-level "how," appropriate for design.md.
+6. ~~**`r6-package-transform` implementation specifics**~~ **Resolved in design.md:** a new
+   Java class in this same Maven project (not a standalone script), using a generic JSON
+   library rather than full HAPI FHIR structures, operating on built `output/` JSON rather
+   than `Convert`'s in-memory data (the transform runs after, and separately from, FSH
+   generation); a plain `.zip`/`.tgz` archive rather than a full FHIR NPM package; linked
+   from `input/pagecontent/index.md`, this IG's confirmed landing page. Also resolved
+   during design: `group.source`/`group.target` are confirmed NOT renamed in R6 (verified
+   live against the 6.0.0-snapshot1 spec text), settling what `add-fhir-r6-support`'s
+   archived research had flagged as unverified.
 
 **Still open, not carried further into design.md — pending external input:** the exact
 `http://hl7.org/fhir/StructureDefinition/{TypeName}` citation from Gino Canessa/TSC-FMG
