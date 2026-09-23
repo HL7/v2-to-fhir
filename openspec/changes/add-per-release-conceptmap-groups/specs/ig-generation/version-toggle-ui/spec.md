@@ -13,7 +13,20 @@ created:
   summary: >-
     New capability spec: Bootstrap toggle controls letting readers filter
     generated intro tables by FHIR release or incubator tag.
-updated: []
+updated:
+  - date: '2026-09-23T04:13:47.171Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-23T04:13:47.171Z
+    summary: >-
+      Add requirement preventing all toggle controls on a page from being
+      simultaneously disabled, per user's 2-button swap interaction description.
 change_request: add-per-release-conceptmap-groups
 document_type:
   - spec
@@ -80,6 +93,31 @@ is currently enabled, regardless of the enabled/disabled state of its other tags
 - **WHEN** a row is tagged only for FHIR R6, and the R6 toggle is currently disabled, even
   if the R4 toggle is enabled
 - **THEN** the row is hidden
+
+### Requirement: A page's toggle controls can never all be disabled at once
+The system SHALL prevent a reader from disabling every toggle control on a page
+simultaneously, since that would leave the table with no visible rows at all. On a
+two-control page, disabling the one control still enabled SHALL instead swap which control
+is enabled — the control being disabled turns off, and the other (already-disabled)
+control turns on — so exactly one control remains enabled.
+
+#### Scenario: Disabling the last enabled control on a two-control page
+- **WHEN** a page has exactly two toggle controls, one currently enabled and one currently
+  disabled, and the reader disables the currently-enabled one
+- **THEN** the control the reader disabled becomes disabled, and the other control (the one
+  that was already disabled) becomes enabled instead, leaving exactly one control enabled
+
+#### Scenario: Disabling a control while another stays enabled
+- **WHEN** a page has more than one toggle control, at least two of which are currently
+  enabled, and the reader disables one of them
+- **THEN** that control becomes disabled and every other control's state is unaffected,
+  since disabling it does not reduce the enabled count to zero
+
+#### Scenario: Default state has nothing disabled
+- **WHEN** a reader first visits a generated table page with no previously-saved toggle
+  state for any of that page's tags
+- **THEN** every toggle control on the page starts enabled, rather than starting from a
+  state that could already have every row hidden
 
 ### Requirement: Toggle state persists across page navigation
 The reader's chosen enabled/disabled state for each tag SHALL be remembered and
