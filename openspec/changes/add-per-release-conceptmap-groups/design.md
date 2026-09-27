@@ -15,6 +15,17 @@ created:
     grouping-key extension in ConverterImpl.store(), target/targetVersion
     construction per artifact type, and the toggle mechanism.
 updated:
+  - date: '2026-09-27T17:24:15.406Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T17:24:15.406Z
+    summary: Add the R6 documentation-base configurability decision.
   - date: '2026-09-27T17:09:31.537Z'
     user: boonek
     agent:
@@ -341,6 +352,21 @@ group can end up with more than one element for the same source code when the so
 provides more than one answer — this mirrors the existing, already-tolerated shape of that
 same scenario today (multiple numbered `element[N]` entries sharing one `.code` value), not
 a new kind of structure.
+
+### R6's documentation-link base is configurable and self-detecting, not a fixed constant
+Added alongside the `CONCEPTMAP_GROUP_TARGET_CODE_INVALID` investigation above - related
+in spirit (both concern R6 not being fully published yet) but a genuinely separate
+mechanism: this is about `makeFhirLink()`'s human-readable documentation *links* in the
+intro tables, not `group.target`/`group.targetVersion` in the actual `ConceptMap` resource
+content (that value is a version-independent canonical and never contains an R6 base URL
+at all). Resolved once per run and cached, in priority order: the `v2fhir.r6.base` system
+property, if set (no network access - always wins outright); otherwise a live `GET` probe
+of `https://hl7.org/fhir/R6/` (5s timeout; any non-`200` response *or* any exception -
+offline, DNS failure, anything - falls back silently, never blocking or failing a build);
+otherwise the versioned snapshot build (`https://hl7.org/fhir/6.0.0-snapshot1/`), which is
+always available regardless of network reachability. This means the day R6 actually
+publishes at a stable path, every documentation link updates automatically with no code
+change - the probe just starts succeeding.
 
 ### Toggle UI: combo-class computed once at conversion time
 Each `*Converter.writeIntro()` computes one combo-class string per row from

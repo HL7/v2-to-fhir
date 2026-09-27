@@ -56,11 +56,15 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
 	private static final String TABLE_TYPE = "Table";
 	private static final String CONCEPT_MAP_FILENAME = "ConceptMap-";
 	private static final String FHIR_BASE = "https://hl7.org/fhir/R4/";
-	// FHIR R6 has no stable "/R6/" published URL yet (confirmed 404 as of this change) -
-	// the versioned snapshot build is the best available base until R6 actually publishes,
-	// per design.md's own R4->R6 diff research, which used this same URL. Update once R6
-	// publishes at a stable path.
-	private static final String FHIR_BASE_R6 = "https://hl7.org/fhir/6.0.0-snapshot1/";
+	// FHIR R6's documentation base is dynamically resolved (see resolveFhirBaseR6()) rather
+	// than a fixed constant, since it currently doesn't have a stable "/R6/" published path
+	// (confirmed 404 as of this change) - only the versioned snapshot build does. Once R6
+	// publishes at a stable path, this resolves to it automatically with no code change.
+	private static final String FHIR_BASE_R6_STABLE = "https://hl7.org/fhir/R6/";
+	private static final String FHIR_BASE_R6_SNAPSHOT = "https://hl7.org/fhir/6.0.0-snapshot1/";
+	/** System property overriding R6's documentation base outright, skipping the network probe below. */
+	private static final String FHIR_BASE_R6_PROPERTY = "v2fhir.r6.base";
+	private static String fhirBaseR6Cache = null;
 	private static final String FHIR_TERM = "http://terminology.hl7.org/";
     private static final String IG_URL = "http://hl7.org/fhir/uv/v2mappings";
     private static boolean reportErrorsOnly = false;
@@ -911,7 +915,46 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
 
     /** Returns the FHIR spec base URL for a single release tag (e.g. "F-R4", "F-R6"). */
     private static String fhirBase(String release) {
-        return "F-R6".equals(release) ? FHIR_BASE_R6 : FHIR_BASE;
+        return "F-R6".equals(release) ? resolveFhirBaseR6() : FHIR_BASE;
+    }
+
+    /**
+     * R6's documentation base, resolved once per run and cached: the
+     * {@value #FHIR_BASE_R6_PROPERTY} system property if set (no network access, always
+     * wins); otherwise the stable {@code /R6/} path if it actually resolves right now
+     * (a lightweight HEAD probe, so this starts working automatically the day R6
+     * publishes, with no code change); otherwise the versioned snapshot build, which is
+     * always available regardless of network reachability. A probe failure (offline,
+     * timeout, anything) falls back to the snapshot silently - this must never fail or
+     * block a build that doesn't otherwise need network access.
+     */
+    private static synchronized String resolveFhirBaseR6() {
+        if (fhirBaseR6Cache != null) {
+            return fhirBaseR6Cache;
+        }
+        String configured = System.getProperty(FHIR_BASE_R6_PROPERTY);
+        if (StringUtils.isNotBlank(configured)) {
+            fhirBaseR6Cache = configured;
+            return fhirBaseR6Cache;
+        }
+        fhirBaseR6Cache = urlExists(FHIR_BASE_R6_STABLE) ? FHIR_BASE_R6_STABLE : FHIR_BASE_R6_SNAPSHOT;
+        return fhirBaseR6Cache;
+    }
+
+    private static boolean urlExists(String url) {
+        try {
+            java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(5000);
+            // Any non-200 response (404, redirect that doesn't land on 200, 5xx, etc.) or
+            // any exception (offline, timeout, DNS failure, anything) falls back to the
+            // snapshot default below - this probe must never fail or block a build that
+            // doesn't otherwise need network access.
+            return conn.getResponseCode() == java.net.HttpURLConnection.HTTP_OK;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // R4's FHIR Data Types all live on one combined "datatypes.html" catalog page - R6
@@ -985,10 +1028,10 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
 
     // FHIR core's own code system/value set canonicals are bare "http://hl7.org/fhir/{id}"
     // URIs (version-independent identifiers, e.g. ".../administrative-gender") - a
-    // completely different URI shape from FHIR_BASE/FHIR_BASE_R6 above, which are
+    // completely different URI shape from FHIR_BASE/resolveFhirBaseR6() above, which are
     // release-specific documentation *page* bases used for links, not canonicals.
     // Confirmed live against the real generated corpus while implementing this check - the
-    // earlier draft mistakenly checked against FHIR_BASE/FHIR_BASE_R6 and matched nothing.
+    // earlier draft mistakenly checked against those documentation bases and matched nothing.
     private static final String FHIR_CANONICAL_BASE = "http://hl7.org/fhir/";
 
     private static boolean isFhirDefinedCodeSystem(String uri) {

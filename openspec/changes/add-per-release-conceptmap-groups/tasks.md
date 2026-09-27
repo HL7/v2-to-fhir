@@ -14,6 +14,17 @@ created:
     Task breakdown for per-release ConceptMap groups, the version-toggle UI, and
     the r6-package-transform, in design.md's stated 3-step dependency order.
 updated:
+  - date: '2026-09-27T17:23:53.483Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T17:23:53.486Z
+    summary: Add task 1.8 for the R6 documentation-base configurability improvement.
   - date: '2026-09-27T17:10:07.141Z'
     user: boonek
     agent:
@@ -162,6 +173,19 @@ document_type:
   version-aware links only" description still describing current behavior. Also replaced
   the now-stale "Current branch" paragraph and folded in `add-fhir-r6-support`'s archival
   and this change's `r6-package-transform` scope (no longer "deferred, out of scope").
+- [x] 1.8 Make R6's *documentation-link* base (`resolveFhirBaseR6()`, used only by
+  `makeFhirLink()` for the intro tables' human-readable hyperlinks - unrelated to
+  `group.target`/`targetVersion` in the actual resource content) configurable rather than
+  a hardcoded constant, added while discussing the `TARGET_CODE_INVALID` finding above
+  (a related but ultimately distinct concern - this doesn't fix that validator issue, it's
+  independently-valuable maintainability work). Resolved once per run, cached: the
+  `v2fhir.r6.base` system property if set (no network access); otherwise a live probe of
+  `https://hl7.org/fhir/R6/` (a `GET`, 5s timeout, any non-`200` response or any exception
+  falling back silently); otherwise the versioned snapshot build. Verified: the property
+  override and the network-probe-with-fallback path both work as designed (confirmed via a
+  temporary scratch class, removed after use); a full clean reconvert confirms zero change
+  to any generated content today (R6 still 404s at the stable path, so the resolved base is
+  still the snapshot, exactly as before this task).
 
 ## 2. Version-toggle UI on generated intro tables
 
