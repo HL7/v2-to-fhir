@@ -14,6 +14,30 @@ created:
     Task breakdown for per-release ConceptMap groups, the version-toggle UI, and
     the r6-package-transform, in design.md's stated 3-step dependency order.
 updated:
+  - date: '2026-09-27T17:10:07.141Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T17:10:07.142Z
+    summary: Add unmatched-row-merge verification results to task 1.5.
+  - date: '2026-09-27T17:09:51.928Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T17:09:51.929Z
+    summary: >-
+      Add the unmatched-row-merging follow-up fix and its verification to tasks
+      1.1 and 1.5.
   - date: '2026-09-27T15:51:39.317Z'
     user: boonek
     agent:
@@ -65,6 +89,16 @@ document_type:
   ArrayList<Row>>>` (outer key = code system/target slot, preserving today's first-
   encountered ordering; inner key = release, or `""` for unsplit targets), flattened into
   the existing `rowGroups` shape plus a parallel `groupReleases` list before emission.
+  **Follow-up fix, found reviewing real generated output**: unmatched rows
+  (`row.fhirCodeSystem` blank) were landing in their own separate, unversioned bucket
+  instead of the real target's release-groups - wrong, since "unmatched" is relative to a
+  specific (target, release) pair, not version-less. When an artifact has exactly one real
+  target slot, blank-`fhirCodeSystem` rows now substitute that slot's value before
+  bucketing, so they join the same release-groups as matched rows; zero or multiple real
+  slots keep the original separate-bucket behavior (see design.md's Decisions). Also fixed
+  the `group.target` emission for Table types to scan for the first row with a real
+  `fhirCodeSystem` rather than assuming `group.get(0)` has one, now that a group can mix
+  matched and formerly-unmatched rows.
 - [x] 1.2 Implement the "does this target get split by release at all" check: always split
   structural (Datatype/Segment/Message) targets; for Table-type targets, split only when
   `row.fhirCodeSystem` is FHIR-defined, never for external terminologies. **Corrected during
@@ -97,7 +131,14 @@ document_type:
   lands in"). Spot-checked `Table HL70001 to Administrative Gender`: now correctly split
   into two groups sharing the same `group.target` code-system URI with differing
   `targetVersion`; confirmed SNOMED-targeted Table maps (external terminology) stay
-  correctly unsplit.
+  correctly unsplit. After the unmatched-row-merge follow-up fix: confirmed
+  `Table HL70085 to Observation Status` no longer has a `group[2]` - its unmatched
+  elements are folded into `group[0]`/`group[1]` alongside the matched ones; confirmed the
+  one real multi-target-plus-unmatched example in the corpus
+  (`Table HL70443 to V3 ParticipationType`) is unaffected, keeping its original 2-group,
+  unsplit shape; reran the full IG Publisher build and confirmed all 12
+  `CONCEPTMAP_GROUP_TARGET_MISSING` warnings are gone with no change to any other
+  error/warning count.
 - [x] 1.6 Ran the full SUSHI + IG Publisher build. **Found a real, significant issue**:
   `qa.html` errors jumped from the ~6-7 baseline to 2061, 2050 of them
   `CONCEPTMAP_GROUP_TARGET_CODE_INVALID` - the validator treats a real `group.target` URI

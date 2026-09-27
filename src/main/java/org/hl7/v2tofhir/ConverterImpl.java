@@ -394,7 +394,7 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
         // A row tagged for more than one release contributes to each of that release's
         // groups, not just one, when splitting applies.
         int count = 0;
-        LinkedHashMap<String, LinkedHashMap<String, ArrayList<Row>>> groupsBySystem = new LinkedHashMap<>();
+        ArrayList<Row> validRows = new ArrayList<>();
         for (T bean : beans) {
             // skip the first two lines
             if (count++ < 2) {
@@ -415,10 +415,35 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
                 }
                 continue;
             }
+            validRows.add(row);
+        }
 
+        // "Unmatched" (row.fhirCodeSystem blank - no target at all) is a statement relative
+        // to a specific target system/release, not a standalone, version-less fact: whether
+        // a V2 code is unmatched can itself differ between R4 and R6, if the target value
+        // set's membership differs. When an artifact has exactly one real (non-blank) target
+        // slot, route unmatched rows into that same slot's release-groups (using each row's
+        // own release tag, exactly like matched rows) rather than a separate, untagged
+        // bucket - so "unmatched" is recorded against a real, versioned group, never a
+        // phantom unidentified one. When an artifact has zero or more than one real target
+        // slot, this substitution is deliberately skipped (ambiguous which slot an unmatched
+        // row belongs to, or nothing to identify at all) and unmatched rows keep today's
+        // separate, unsplit bucket.
+        java.util.LinkedHashSet<String> realTargets = new java.util.LinkedHashSet<>();
+        for (Row row : validRows) {
+            if (StringUtils.isNotBlank(row.fhirCodeSystem)) {
+                realTargets.add(row.fhirCodeSystem);
+            }
+        }
+        String soleRealTarget = realTargets.size() == 1 ? realTargets.iterator().next() : null;
+
+        LinkedHashMap<String, LinkedHashMap<String, ArrayList<Row>>> groupsBySystem = new LinkedHashMap<>();
+        for (Row row : validRows) {
+            String effectiveTarget = StringUtils.isBlank(row.fhirCodeSystem) && soleRealTarget != null
+                ? soleRealTarget : StringUtils.defaultString(row.fhirCodeSystem);
             LinkedHashMap<String, ArrayList<Row>> byRelease =
-                groupsBySystem.computeIfAbsent(StringUtils.defaultString(row.fhirCodeSystem), k -> new LinkedHashMap<>());
-            if (splitsByRelease(row.fhirCodeSystem)) {
+                groupsBySystem.computeIfAbsent(effectiveTarget, k -> new LinkedHashMap<>());
+            if (splitsByRelease(effectiveTarget)) {
                 for (String release : releasesForGrouping(row.versionTags)) {
                     byRelease.computeIfAbsent(release, k -> new ArrayList<>()).add(row);
                 }
@@ -491,9 +516,18 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
                         }
                     }
                     // output the group.target code system uri value - unchanged real
-                    // terminology meaning; targetVersion (below) is the only new part
-                    targetSystem = ((Row)group.get(0)).fhirCodeSystem;
-                    if (targetSystem != null && !targetSystem.equals("")) {
+                    // terminology meaning; targetVersion (below) is the only new part.
+                    // A group may now mix matched rows with formerly-unmatched rows merged
+                    // in (see "exactly one real target slot" above), so don't assume
+                    // element[0] has the real fhirCodeSystem - find the first row that does.
+                    targetSystem = null;
+                    for (Row r : group) {
+                        if (StringUtils.isNotBlank(r.fhirCodeSystem)) {
+                            targetSystem = r.fhirCodeSystem;
+                            break;
+                        }
+                    }
+                    if (targetSystem != null) {
                         pw.printf("* group[%d].target = \"%s\"%n", mappedGroups, targetSystem);
                     }
                 } else if (!StringUtils.isEmpty(targetName)) {

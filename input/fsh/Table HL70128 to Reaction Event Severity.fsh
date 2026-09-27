@@ -35,6 +35,9 @@ Usage: #definition
 * group[0].element[2].target.equivalence = #equivalent
 * group[0].element[2].target.code = #mild
 * group[0].element[2].target.display = "Mild"
+* group[0].element[3].code = #U
+* group[0].element[3].display = "Unknown"
+* group[0].element[3].target.equivalence = #unmatched
 * group[1].source = "http://terminology.hl7.org/CodeSystem/v2-0128"
 * group[1].target = "http://hl7.org/fhir/reaction-event-severity"
 * group[1].targetVersion = "6.0.0"
@@ -53,7 +56,6 @@ Usage: #definition
 * group[1].element[2].target.equivalence = #equivalent
 * group[1].element[2].target.code = #mild
 * group[1].element[2].target.display = "Mild"
-* group[2].source = "http://terminology.hl7.org/CodeSystem/v2-0128"
-* group[2].element[0].code = #U
-* group[2].element[0].display = "Unknown"
-* group[2].element[0].target.equivalence = #unmatched
+* group[1].element[3].code = #U
+* group[1].element[3].display = "Unknown"
+* group[1].element[3].target.equivalence = #unmatched

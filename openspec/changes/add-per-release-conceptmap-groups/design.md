@@ -15,6 +15,33 @@ created:
     grouping-key extension in ConverterImpl.store(), target/targetVersion
     construction per artifact type, and the toggle mechanism.
 updated:
+  - date: '2026-09-27T17:09:31.537Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T17:09:31.538Z
+    summary: >-
+      Add the unmatched-row-merging decision, found and fixed during review of
+      the actual generated output.
+  - date: '2026-09-27T17:09:14.870Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T17:09:14.875Z
+    summary: >-
+      Fix the stale FHIR-defined-code-system check description (missed during
+      the earlier tasks.md-only correction) and add the unmatched-row-merging
+      decision.
   - date: '2026-09-27T15:48:39.713Z'
     user: boonek
     agent:
@@ -233,13 +260,14 @@ grouping, not a rewrite of it.
   proposal's resolved decision, a `StructureDefinition`'s `targetVersion` is meaningful
   and differs by release regardless of whether any given row's content happens to differ.
 - Table-type targets: split by release **only when the target code system is FHIR-defined**
-  (starts with `FHIR_BASE`/`FHIR_BASE_R6`'s prefix, i.e. `http://hl7.org/fhir/`, or
-  `FHIR_TERM + "CodeSystem/v2-"`/`"v3-"`, i.e. HL7-owned V2/V3 terminology mirrors).
-  External terminologies (SNOMED CT via `KNOWN_CODESYSTEM_URLS`, LOINC, UCUM, and any other
-  code system that isn't FHIR/HL7-owned) are never split — single group, no
-  `targetVersion`, exactly as today. This is a simple prefix check, not a full registry
-  lookup; it reuses constants (`FHIR_BASE`, `FHIR_BASE_R6`, `FHIR_TERM`) already defined in
-  `ConverterImpl`.
+  — a bare `http://hl7.org/fhir/{id}` canonical (e.g. `.../administrative-gender`).
+  **Corrected during implementation** (this note originally, wrongly, described the check
+  as matching `FHIR_BASE`/`FHIR_BASE_R6` - those are release-specific *documentation-page*
+  bases, `https://hl7.org/fhir/R4/...`, a completely different URI shape from the bare
+  canonicals real FHIR-owned code systems use; confirmed live against the generated
+  corpus). `terminology.hl7.org`'s V2/V3 table mirrors are deliberately excluded too - they
+  don't track FHIR release versions at all. External terminologies (SNOMED CT, LOINC,
+  UCUM, etc.) are never split — single group, no `targetVersion`, exactly as today.
 
 **Alternative considered:** detect whether a FHIR-defined code system's *value* actually
 differs between R4 and R6 before deciding to split, to avoid emitting two identical Table
@@ -247,6 +275,33 @@ groups. Rejected for the same reason Open Question 1 rejected content-based dedu
 generally: it adds a real detection step for a purely cosmetic savings, and "always split
 when it's meaningful to split" is simpler to reason about and implement than "split only
 when it would matter this time."
+
+### Unmatched rows join the sole real target's release-groups, not a separate bucket
+Found by inspecting real generated output, not anticipated in the original design:
+"unmatched" (a V2 code with no target at all - `row.fhirCodeSystem` blank) is a statement
+relative to a specific (target system, release) pair, not a version-less fact - whether a
+code is unmatched can itself differ between R4 and R6, if the target value set's
+membership differs between releases. The original implementation routed blank-
+`fhirCodeSystem` rows into their own separate, unsplit bucket (an artifact's `group[N]`
+with no `target`/`targetVersion` at all), independent of the real target's release-split
+groups - which meant "unmatched" was recorded against no identifiable release at all.
+
+**Fixed**: when an artifact has *exactly one* real (non-blank) target slot across all its
+rows, unmatched rows are folded into that slot's release-groups directly, using each row's
+own release tag(s) exactly like matched rows - so "unmatched under R4" lands in the R4
+group, "unmatched under R6" in the R6 group. When an artifact has *zero* real target slots
+(everything unmatched) or *more than one* (rare - confirmed exactly one example in the real
+corpus, `HL70443`/`ProviderRole`, which doesn't currently collide with release-splitting
+either way), this substitution is deliberately skipped and unmatched rows keep the
+original, separate unsplit bucket - the zero-slot case has nothing real to identify, and
+the multi-slot case is ambiguous (which of several real targets does an unmatched row
+"belong" to) without a concrete example to design against.
+
+Verified via a real IG Publisher build: this eliminated all 12
+`CONCEPTMAP_GROUP_TARGET_MISSING` warnings (a phantom, unversioned group's target being
+absent) with no change to any other error/warning count - confirming the fix is precisely
+scoped, not a side effect on the separately-tracked `CONCEPTMAP_GROUP_TARGET_CODE_INVALID`
+validator limitation above.
 
 ### `group.target`/`group.targetVersion` construction differs by target kind
 - **Structural targets:** `group.target = "http://hl7.org/fhir/StructureDefinition/" +
