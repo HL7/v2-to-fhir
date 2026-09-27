@@ -16,6 +16,8 @@ Usage: #definition
 * extension[0].extension[1].valueString = "Datatype DTM to dateTime.fsh"
 * extension[0].extension[2].url = "url"
 * extension[0].extension[2].valueUri = "https://docs.google.com/spreadsheets/d/1w3jlkVvWMJVTAjEXqoxKseGlqJkTYR71msoCJFVS6Y8/edit?gid=0#gid=0"
+* group[0].target = "http://hl7.org/fhir/StructureDefinition/dateTime"
+* group[0].targetVersion = "4.0.1"
 * group[0].element[0].code = #DTM.1
 * group[0].element[0].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[0].extension[0].extension[0].url = "cardinalityMin"
@@ -34,3 +36,23 @@ Usage: #definition
 * group[0].element[0].target.extension[0].extension[3].url = "assignment"
 * group[0].element[0].target.extension[0].extension[3].valueString = "/must convert v2 date time format to FHIR date time format before populating according to FHIR date/time format https://build.fhir.org/datatypes.html#dateTime /"
 * group[0].element[0].target.display = "$value"
+* group[1].target = "http://hl7.org/fhir/StructureDefinition/dateTime"
+* group[1].targetVersion = "6.0.0"
+* group[1].element[0].code = #DTM.1
+* group[1].element[0].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
+* group[1].element[0].extension[0].extension[0].url = "cardinalityMin"
+* group[1].element[0].extension[0].extension[0].valueInteger = 1
+* group[1].element[0].extension[0].extension[1].url = "cardinalityMax"
+* group[1].element[0].extension[0].extension[1].valueInteger = 1
+* group[1].element[0].target.equivalence = #equivalent
+* group[1].element[0].target.code = #$value
+* group[1].element[0].target.extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
+* group[1].element[0].target.extension[0].extension[0].url = "type"
+* group[1].element[0].target.extension[0].extension[0].valueCode = #"DateTime"
+* group[1].element[0].target.extension[0].extension[1].url = "cardinalityMin"
+* group[1].element[0].target.extension[0].extension[1].valueInteger = 1
+* group[1].element[0].target.extension[0].extension[2].url = "cardinalityMax"
+* group[1].element[0].target.extension[0].extension[2].valueInteger = 1
+* group[1].element[0].target.extension[0].extension[3].url = "assignment"
+* group[1].element[0].target.extension[0].extension[3].valueString = "/must convert v2 date time format to FHIR date time format before populating according to FHIR date/time format https://build.fhir.org/datatypes.html#dateTime /"
+* group[1].element[0].target.display = "$value"

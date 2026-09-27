@@ -15,6 +15,20 @@ created:
     grouping-key extension in ConverterImpl.store(), target/targetVersion
     construction per artifact type, and the toggle mechanism.
 updated:
+  - date: '2026-09-27T15:48:39.713Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T15:48:39.724Z
+    summary: >-
+      Document the CONCEPTMAP_GROUP_TARGET_CODE_INVALID validator finding as a
+      known, tracked upstream limitation - not something to work around in this
+      project's code.
   - date: '2026-09-23T11:40:25.496Z'
     user: boonek
     agent:
@@ -372,6 +386,23 @@ pure packaging-format change with no effect on the transform logic itself.
   structural `ConceptMap`'s FSH output changes, even where nothing about the mapping itself
   changed. Mitigation: this is intentional (see Decisions); flagged here so it isn't mistaken
   for an unintended regression when reviewing the diff.
+- **The IG Publisher's current validator treats a real `group.target` URI as a strict
+  terminology binding, breaking every structural mapping element.** Confirmed via a real
+  build after implementing Task Group 1: setting `group.target` to a `StructureDefinition`
+  canonical (rather than leaving it unset, as before this change) makes the validator try
+  to check every `target.code` value against it as if it were a genuine `CodeSystem` -
+  which fails for every structural element, since `target.code` values are FHIRPath-style
+  element paths (`coding[1].code`, `extension[1].url`), not codes in any code system.
+  Observed: 2050 of 2061 total `qa.html` errors, all `CONCEPTMAP_GROUP_TARGET_CODE_INVALID`
+  (plus smaller counts of the `_DISPLAY_INVALID`/`SOURCE_*` variants), e.g. *"The target
+  code 'coding[1].code' is not valid in the code system
+  http://hl7.org/fhir/StructureDefinition/CodeableConcept|4.0.1"*. **This is a validator
+  bug, not a defect in this design or its implementation** - per direct discussion, the
+  fix belongs in the FHIR IG Publisher/validator itself (likely Gino Canessa's area), not
+  as a workaround in this project's code. The `group.target`/`targetVersion` emission
+  stays exactly as designed; the elevated local error count is expected until the upstream
+  validator is fixed, and should not be mistaken for a regression when reviewing future
+  build results. Task 1.6's verification criteria account for this (see tasks.md).
 - **A `ConceptMap` whose only groups are R4-only gets silently excluded from the R6
   package** (see "Which groups make it into the R6 package") → someone browsing the R6
   package alone could miss that an artifact exists at all, since it's simply absent rather

@@ -16,6 +16,8 @@ Usage: #definition
 * extension[0].extension[1].valueString = "Datatype CWE to Annotation.fsh"
 * extension[0].extension[2].url = "url"
 * extension[0].extension[2].valueUri = "https://docs.google.com/spreadsheets/d/1TSqL6FPY8eBJwZ0Yk6CqRE3R6jIcjgg0HHuYazO2i18/edit?gid=0#gid=0"
+* group[0].target = "http://hl7.org/fhir/StructureDefinition/Annotation"
+* group[0].targetVersion = "4.0.1"
 * group[0].element[0].code = #CWE
 * group[0].element[0].target.equivalence = #equivalent
 * group[0].element[0].target.code = #text
@@ -25,3 +27,14 @@ Usage: #definition
 * group[0].element[0].target.extension[0].extension[1].url = "assignment"
 * group[0].element[0].target.extension[0].extension[1].valueString = "/include full field (inlcuding delimiters or xml tags)/"
 * group[0].element[0].target.display = "text"
+* group[1].target = "http://hl7.org/fhir/StructureDefinition/Annotation"
+* group[1].targetVersion = "6.0.0"
+* group[1].element[0].code = #CWE
+* group[1].element[0].target.equivalence = #equivalent
+* group[1].element[0].target.code = #text
+* group[1].element[0].target.extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
+* group[1].element[0].target.extension[0].extension[0].url = "type"
+* group[1].element[0].target.extension[0].extension[0].valueCode = #"markdown"
+* group[1].element[0].target.extension[0].extension[1].url = "assignment"
+* group[1].element[0].target.extension[0].extension[1].valueString = "/include full field (inlcuding delimiters or xml tags)/"
+* group[1].element[0].target.display = "text"

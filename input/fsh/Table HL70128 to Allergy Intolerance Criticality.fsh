@@ -19,6 +19,7 @@ Usage: #definition
 * extension[0].extension[2].valueUri = "https://docs.google.com/spreadsheets/d/1UZBhNGegtTJDoMNU0QCs1s1TyXCFVEZay43QG7DI3g0/edit?gid=0#gid=0"
 * group[0].source = "http://terminology.hl7.org/CodeSystem/v2-0128"
 * group[0].target = "http://hl7.org/fhir/allergy-intolerance-criticality"
+* group[0].targetVersion = "4.0.1"
 * group[0].element[0].code = #SV
 * group[0].element[0].display = "Severe"
 * group[0].element[0].target.equivalence = #equivalent
@@ -30,9 +31,22 @@ Usage: #definition
 * group[0].element[1].target.code = #low
 * group[0].element[1].target.display = "Low Risk"
 * group[1].source = "http://terminology.hl7.org/CodeSystem/v2-0128"
-* group[1].element[0].code = #MO
-* group[1].element[0].display = "Moderate"
-* group[1].element[0].target.equivalence = #unmatched
-* group[1].element[1].code = #U
-* group[1].element[1].display = "Unknown"
-* group[1].element[1].target.equivalence = #unmatched
+* group[1].target = "http://hl7.org/fhir/allergy-intolerance-criticality"
+* group[1].targetVersion = "6.0.0"
+* group[1].element[0].code = #SV
+* group[1].element[0].display = "Severe"
+* group[1].element[0].target.equivalence = #equivalent
+* group[1].element[0].target.code = #high
+* group[1].element[0].target.display = "High Risk"
+* group[1].element[1].code = #MI
+* group[1].element[1].display = "Mild"
+* group[1].element[1].target.equivalence = #equivalent
+* group[1].element[1].target.code = #low
+* group[1].element[1].target.display = "Low Risk"
+* group[2].source = "http://terminology.hl7.org/CodeSystem/v2-0128"
+* group[2].element[0].code = #MO
+* group[2].element[0].display = "Moderate"
+* group[2].element[0].target.equivalence = #unmatched
+* group[2].element[1].code = #U
+* group[2].element[1].display = "Unknown"
+* group[2].element[1].target.equivalence = #unmatched

@@ -25,6 +25,7 @@ import java.util.Calendar;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -386,12 +387,14 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
             notes.getParentFile().mkdirs();
         }
 
-        // before writing the header, first separate the rows into groups by the target system
+        // Before writing the header, first separate the rows into groups by (target system,
+        // release). Structural (Datatype/Segment/Message) targets always split by release;
+        // Table-type targets only split when their code system is FHIR-defined (an external
+        // terminology has no per-release version to distinguish) - see splitsByRelease().
+        // A row tagged for more than one release contributes to each of that release's
+        // groups, not just one, when splitting applies.
         int count = 0;
-        int groupIndexNext = 0;
-        int groupIndex;
-        HashMap<String, Integer> groups = new HashMap<>();
-        ArrayList<ArrayList<Row>> rowGroups = new ArrayList<>();
+        LinkedHashMap<String, LinkedHashMap<String, ArrayList<Row>>> groupsBySystem = new LinkedHashMap<>();
         for (T bean : beans) {
             // skip the first two lines
             if (count++ < 2) {
@@ -413,24 +416,36 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
                 continue;
             }
 
-            // check if this is a new group, and if so add the system uri to the HashMap
-            if (!groups.containsKey(row.fhirCodeSystem)) {
-                groups.put(row.fhirCodeSystem, groupIndexNext);
-                groupIndex = groupIndexNext;
-                // initialize the inner ArrayList for rows for the new group
-                rowGroups.add(new ArrayList<>());
-                groupIndexNext++; // increment the index for the next group (if any)
+            LinkedHashMap<String, ArrayList<Row>> byRelease =
+                groupsBySystem.computeIfAbsent(StringUtils.defaultString(row.fhirCodeSystem), k -> new LinkedHashMap<>());
+            if (splitsByRelease(row.fhirCodeSystem)) {
+                for (String release : releasesForGrouping(row.versionTags)) {
+                    byRelease.computeIfAbsent(release, k -> new ArrayList<>()).add(row);
+                }
             } else {
-                // get the index value for this group (based on the target code system)
-                groupIndex = groups.get(row.fhirCodeSystem);
+                byRelease.computeIfAbsent("", k -> new ArrayList<>()).add(row);
             }
-            // add the new row in the correct group in the ArrayList
-            rowGroups.get(groupIndex).add(row);
+        }
+
+        // Flatten into an ordered list of (release, rows) per target-system slot, preserving
+        // today's first-encountered code-system ordering at the outer level, and ordering
+        // each slot's releases deterministically (unsplit/"" or F-R4 first, then F-R6, then
+        // any other tag alphabetically) rather than relying on row-encounter order, which
+        // could otherwise put a later-encountered release ahead of an earlier one.
+        ArrayList<ArrayList<Row>> rowGroups = new ArrayList<>();
+        ArrayList<String> groupReleases = new ArrayList<>();
+        for (LinkedHashMap<String, ArrayList<Row>> byRelease : groupsBySystem.values()) {
+            List<String> releaseOrder = new ArrayList<>(byRelease.keySet());
+            releaseOrder.sort(ConverterImpl::compareReleaseOrder);
+            for (String release : releaseOrder) {
+                rowGroups.add(byRelease.get(release));
+                groupReleases.add(release);
+            }
         }
 
         String targetHeader = target;
         if (rowGroups.size() > 1) {
-            // in the case of multiple code systems in the map (multiple groups), set the value set uri in targetHeader to the 
+            // in the case of multiple code systems in the map (multiple groups), set the value set uri in targetHeader to the
             // empty string value before calling writeHeader, so that no value for 'targetUri' will be included in the ConceptMap
             targetHeader = "";
         }
@@ -456,6 +471,7 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
             int mappedRows;
             String targetSystem;
             for (ArrayList<Row> group : rowGroups) {
+                String groupRelease = groupReleases.get(mappedGroups);
                 if (type == TABLE_TYPE) {
                     // output the group.source code system uri value
                     if (source != null && toValueSetUri(type, source) != null) {
@@ -474,11 +490,22 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
                             pw.printf("* group[%d].source = \"%s\"%n", mappedGroups, toValueSetUri(type, source).replace("ValueSet", "CodeSystem"));
                         }
                     }
-                    // output the group.target code system uri value
+                    // output the group.target code system uri value - unchanged real
+                    // terminology meaning; targetVersion (below) is the only new part
                     targetSystem = ((Row)group.get(0)).fhirCodeSystem;
                     if (targetSystem != null && !targetSystem.equals("")) {
                         pw.printf("* group[%d].target = \"%s\"%n", mappedGroups, targetSystem);
                     }
+                } else if (!StringUtils.isEmpty(targetName)) {
+                    // Structural (Datatype/Segment/Message) target: group.target is a
+                    // StructureDefinition canonical for the artifact's own declared FHIR
+                    // type, the same across every release's group for this artifact -
+                    // per design.md, a release-driven change in structural *path* never
+                    // changes what the artifact's target type *is*.
+                    pw.printf("* group[%d].target = \"http://hl7.org/fhir/StructureDefinition/%s\"%n", mappedGroups, targetName);
+                }
+                if (!StringUtils.isEmpty(groupRelease)) {
+                    pw.printf("* group[%d].targetVersion = \"%s\"%n", mappedGroups, targetVersionFor(groupRelease));
                 }
                 mappedRows = 0;
                 for (Row row : group) {
@@ -895,6 +922,85 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
             return "F-R4";
         }
         return versionTags.iterator().next();
+    }
+
+    /**
+     * The full set of releases a row contributes to when its target is release-split (see
+     * {@link #splitsByRelease}) - every tag it carries, or {@code {"F-R4"}} if untagged,
+     * matching {@link #resolveRelease}'s same legacy-defaults-to-R4 convention. Unlike
+     * {@link #resolveRelease}, this returns every tag (a dual-tagged row contributes to
+     * both releases' groups), not just one primary pick.
+     */
+    private static Set<String> releasesForGrouping(Set<String> versionTags) {
+        return (versionTags == null || versionTags.isEmpty())
+            ? java.util.Collections.singleton("F-R4") : versionTags;
+    }
+
+    /**
+     * Whether a target with this artifact's {@link #type} and, for Table-type artifacts,
+     * this specific target code system, should be partitioned into one {@code group} per
+     * release. Structural (Datatype/Segment/Message) targets always split - their target is
+     * a {@code StructureDefinition}, whose {@code targetVersion} always differs by release
+     * regardless of whether any given row's content happens to differ. Table-type targets
+     * split only when the target code system is FHIR-defined; external terminologies
+     * (SNOMED CT, LOINC, UCUM, etc.) carry no FHIR-release versioning to distinguish.
+     */
+    private boolean splitsByRelease(String fhirCodeSystem) {
+        return type != TABLE_TYPE || isFhirDefinedCodeSystem(fhirCodeSystem);
+    }
+
+    // FHIR core's own code system/value set canonicals are bare "http://hl7.org/fhir/{id}"
+    // URIs (version-independent identifiers, e.g. ".../administrative-gender") - a
+    // completely different URI shape from FHIR_BASE/FHIR_BASE_R6 above, which are
+    // release-specific documentation *page* bases used for links, not canonicals.
+    // Confirmed live against the real generated corpus while implementing this check - the
+    // earlier draft mistakenly checked against FHIR_BASE/FHIR_BASE_R6 and matched nothing.
+    private static final String FHIR_CANONICAL_BASE = "http://hl7.org/fhir/";
+
+    private static boolean isFhirDefinedCodeSystem(String uri) {
+        if (StringUtils.isBlank(uri)) {
+            return false;
+        }
+        // Deliberately excludes terminology.hl7.org's V2/V3 table mirrors (e.g.
+        // ".../CodeSystem/v2-0001") - those are static mirrors of V2/V3 tables, not core
+        // FHIR structures, and don't carry a version that tracks the FHIR release at all.
+        return uri.startsWith(FHIR_CANONICAL_BASE);
+    }
+
+    /**
+     * Orders releases within one target's group slot deterministically rather than relying
+     * on row-encounter order: the unsplit marker ("", for targets that don't split by
+     * release) sorts first, then "F-R4", then "F-R6", then any other tag (an Incubator
+     * Version name) alphabetically.
+     */
+    private static int compareReleaseOrder(String a, String b) {
+        if (a.equals(b)) {
+            return 0;
+        }
+        if (a.isEmpty()) {
+            return -1;
+        }
+        if (b.isEmpty()) {
+            return 1;
+        }
+        if (a.equals("F-R4")) {
+            return -1;
+        }
+        if (b.equals("F-R4")) {
+            return 1;
+        }
+        if (a.equals("F-R6")) {
+            return -1;
+        }
+        if (b.equals("F-R6")) {
+            return 1;
+        }
+        return a.compareTo(b);
+    }
+
+    /** {@code group.targetVersion} for a release tag: "6.0.0" for F-R6, "4.0.1" for everything else. */
+    private static String targetVersionFor(String release) {
+        return "F-R6".equals(release) ? "6.0.0" : "4.0.1";
     }
 
     /** The release tags in {@code versionTags} other than {@code primary}, tried as fallbacks. */

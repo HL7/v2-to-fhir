@@ -19,6 +19,7 @@ Usage: #definition
 * extension[0].extension[2].valueUri = "https://docs.google.com/spreadsheets/d/1fGyQTjdnP2McZispMSnCjbNoCkcPvw9F4tLIw-5AXJU/edit?gid=0#gid=0"
 * group[0].source = "http://terminology.hl7.org/CodeSystem/v2-0485"
 * group[0].target = "http://hl7.org/fhir/request-priority"
+* group[0].targetVersion = "4.0.1"
 * group[0].element[0].code = #S
 * group[0].element[0].display = "Stat"
 * group[0].element[0].target.equivalence = #equivalent

@@ -13,41 +13,114 @@ created:
   summary: >-
     Task breakdown for per-release ConceptMap groups, the version-toggle UI, and
     the r6-package-transform, in design.md's stated 3-step dependency order.
-updated: []
+updated:
+  - date: '2026-09-27T15:51:39.317Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T15:51:39.318Z
+    summary: Mark task 1.7 complete.
+  - date: '2026-09-27T15:50:27.406Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T15:50:27.406Z
+    summary: >-
+      Correct 1.6's note with the full, precise error/warning code breakdown
+      rather than the initial incomplete claim.
+  - date: '2026-09-27T15:49:24.388Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/v2-to-fhir-r6-build-2026-09-22/2026-09-27T15:49:24.388Z
+    summary: >-
+      Mark tasks 1.1-1.6 complete with implementation notes, correcting 1.2's
+      FHIR-defined-code-system check description and 1.6's verification criteria
+      given the validator finding.
 change_request: add-per-release-conceptmap-groups
 document_type:
   - tasks
 ---
 ## 1. Per-release `ConceptMap.group` partitioning
 
-- [ ] 1.1 Extend `ConverterImpl.store()`'s grouping key from `row.fhirCodeSystem` alone to
+- [x] 1.1 Extend `ConverterImpl.store()`'s grouping key from `row.fhirCodeSystem` alone to
   `(target, release)`: a row is added to one group per release in its own `versionTags`
   (or `{"F-R4"}` if empty, matching `resolveRelease()`'s existing convention) — not one
-  group overall.
-- [ ] 1.2 Implement the "does this target get split by release at all" check: always split
+  group overall. Implemented via a `LinkedHashMap<String, LinkedHashMap<String,
+  ArrayList<Row>>>` (outer key = code system/target slot, preserving today's first-
+  encountered ordering; inner key = release, or `""` for unsplit targets), flattened into
+  the existing `rowGroups` shape plus a parallel `groupReleases` list before emission.
+- [x] 1.2 Implement the "does this target get split by release at all" check: always split
   structural (Datatype/Segment/Message) targets; for Table-type targets, split only when
-  `row.fhirCodeSystem` is FHIR-defined (matches `FHIR_BASE`/`FHIR_BASE_R6`'s prefix, or
-  `FHIR_TERM + "CodeSystem/v2-"`/`"v3-"`), never for external terminologies.
-- [ ] 1.3 Construct `group.target`/`group.targetVersion` per the design: structural targets
+  `row.fhirCodeSystem` is FHIR-defined, never for external terminologies. **Corrected during
+  implementation:** the originally-planned check (`FHIR_BASE`/`FHIR_BASE_R6`'s prefix, or
+  `FHIR_TERM + "CodeSystem/v2-"`/`"v3-"`) was wrong - those are release-specific
+  *documentation-page* bases (`https://hl7.org/fhir/R4/...`), not the bare canonical URIs
+  real FHIR-owned code systems actually use (confirmed live against the generated corpus:
+  `http://hl7.org/fhir/administrative-gender`, no `/R4/`, no `https`). Also deliberately
+  excludes `terminology.hl7.org`'s V2/V3 table mirrors - those are static mirrors, not core
+  FHIR structures, and don't track FHIR release versions at all. Final check: a simple
+  `uri.startsWith("http://hl7.org/fhir/")`.
+- [x] 1.3 Construct `group.target`/`group.targetVersion` per the design: structural targets
   get `group.target = "http://hl7.org/fhir/StructureDefinition/" + targetName` (same value
   in both releases' groups) plus `group.targetVersion = "4.0.1"`/`"6.0.0"`; Table targets
   keep their existing real `group.target` code-system URI unchanged and only gain
   `group.targetVersion` on the release-partitioned copies.
-- [ ] 1.4 Deterministic group ordering: emit the R4 group before any other release's group
+- [x] 1.4 Deterministic group ordering: emit the R4 group before any other release's group
   within each target's slot, preserving today's existing code-system-based group ordering
-  for Table-type artifacts with multiple targets.
-- [ ] 1.5 Verify against the full corpus: full clean reconvert (`rm -rf input/fsh output
-  fsh-generated` preserving `Extensions.fsh`/`codesystems/ProvenanceActivityTypeV2ToFHIRCS.fsh`,
-  then reconvert) succeeds with no new errors; spot-check the `OBR[ServiceRequest]`
-  `CodeableReference` row produces two groups (R4 → the extension-based path,
-  R6 → `CodeableReference`) with the correct `group.target`/`targetVersion` on each; spot-
-  check an untagged/legacy artifact now carries `group.targetVersion = "4.0.1"` as expected.
-- [ ] 1.6 Run the full SUSHI + IG Publisher build; confirm the `qa.html` error count matches
-  or improves on the last known-good baseline, with every diff traceable to an intended
-  per-release-group change (per design.md's Risks).
-- [ ] 1.7 Update `CLAUDE.md`'s Java source map / R4-R6 status section to describe the new
+  for Table-type artifacts with multiple targets. Implemented via a `compareReleaseOrder`
+  comparator applied to each target slot's release keys before flattening (unsplit `""`
+  first, then `F-R4`, then `F-R6`, then any other tag alphabetically).
+- [x] 1.5 Verify against the full corpus: full clean reconvert succeeded, stable at the same
+  297 files/2 errors/87 warnings as before this task group (the 2 errors are the
+  already-known, deferred `SPM[Specimen]` gap - unrelated). Spot-checked
+  `OBR[ServiceRequest]`: the `CodeableReference` divergence produces two groups, both
+  targeting `http://hl7.org/fhir/StructureDefinition/ServiceRequest`, with
+  `targetVersion = "4.0.1"`/`"6.0.0"` respectively (both groups also carry both alternate
+  elements identically, since the source sheet tags both physical rows `"F-R4, F-R6"` -
+  expected, per design.md's "row's own resolved content is unchanged by which group it
+  lands in"). Spot-checked `Table HL70001 to Administrative Gender`: now correctly split
+  into two groups sharing the same `group.target` code-system URI with differing
+  `targetVersion`; confirmed SNOMED-targeted Table maps (external terminology) stay
+  correctly unsplit.
+- [x] 1.6 Ran the full SUSHI + IG Publisher build. **Found a real, significant issue**:
+  `qa.html` errors jumped from the ~6-7 baseline to 2061, 2050 of them
+  `CONCEPTMAP_GROUP_TARGET_CODE_INVALID` - the validator treats a real `group.target` URI
+  as a strict terminology binding and tries to validate every structural `target.code`
+  (a FHIRPath-style element path, not a code) against it as a real `CodeSystem`, which it
+  isn't. Per direct discussion, this is a validator bug to be fixed upstream in the FHIR IG
+  Publisher (likely Gino Canessa's area), not a defect in this design or something to work
+  around here - the `group.target`/`targetVersion` emission is semantically correct and
+  stays as designed. Revised verification criteria: precisely enumerated every distinct
+  error/warning code in `qa.html` (not just the dominant one) and confirmed all of them
+  trace to the same root cause - the validator treating `group.target`'s new
+  `StructureDefinition` URI as a terminology reference: `CONCEPTMAP_GROUP_TARGET_CODE_INVALID`
+  (2049, error - validation attempted and failed), `CONCEPTMAP_GROUP_TARGET_UNKNOWN` (221,
+  warning - "not fully defined... target code checking will not be performed"),
+  `CONCEPTMAP_GROUP_SOURCE_MISSING`/`_TARGET_MISSING` (198/12, warning - pre-existing
+  message for groups with no code system set, now also firing where one wasn't
+  previously expected), plus small `_DISPLAY_INVALID`/`SOURCE_*_INVALID` counts (all the
+  same family). No unrelated regression found among them. Documented in design.md's Risks.
+- [x] 1.7 Update `CLAUDE.md`'s Java source map / R4-R6 status section to describe the new
   per-release-group emission model, so a future reader doesn't find the old "single group,
-  version-aware links only" description still describing current behavior.
+  version-aware links only" description still describing current behavior. Also replaced
+  the now-stale "Current branch" paragraph and folded in `add-fhir-r6-support`'s archival
+  and this change's `r6-package-transform` scope (no longer "deferred, out of scope").
 
 ## 2. Version-toggle UI on generated intro tables
 

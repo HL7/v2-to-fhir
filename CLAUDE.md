@@ -97,7 +97,7 @@ Conversion dispatches by filename substring (see `Convert.getType()`):
 |---|---|
 | `Convert.java` | CLI entry point: arg parsing, download orchestration, conversion dispatch, chapter/index generation (`message_maps.md` etc.), FHIR-artifact link resolution (`getFhirLocation`). |
 | `Converter` / `Convertible` | Interfaces: `Converter` = one source file's conversion session (load/store/getters); `Convertible` = one CSV row's `convert()` into a `ConverterImpl.Row`. |
-| `ConverterImpl.java` | Abstract base for all converters. **This is where FHIR-version-specific behavior lives**: hardcoded `FHIR_BASE = "https://hl7.org/fhir/R4/"`, all link-building (`makeFhirLink`, `makeSegmentLink`, `makeDataTypeLink`, `makeTableLink`), and **FSH emission for `ConceptMap` instances** (`store()`, `writeHeader()`, `addConstraints()` — the latter emits the `dependsOn` extensions for ANTLR/FHIRPath/Narrative conditions). |
+| `ConverterImpl.java` | Abstract base for all converters. **This is where FHIR-version-specific behavior lives**: `FHIR_BASE`/`FHIR_BASE_R6` link-building bases (`makeFhirLink`, `makeSegmentLink`, `makeDataTypeLink`, `makeTableLink`, all version-aware per row since `add-fhir-r6-support`), and **FSH emission for `ConceptMap` instances** (`store()`, `writeHeader()`, `addConstraints()` — the latter emits the `dependsOn` extensions for ANTLR/FHIRPath/Narrative conditions). Since `add-per-release-conceptmap-groups`, `store()` partitions each artifact's rows into one `group` per FHIR release its rows are tagged for (see "R4/R6 dual-support effort" below), not one group per artifact. |
 | `MessageConverter`, `SegmentConverter`, `DatatypeConverter`, `ConceptMapConverter` | Thin `ConverterImpl<T>` subclasses per artifact type; mostly just wire up the right `Convertible` bean type and `writeIntro()`. |
 | `MessageInput`, `SegmentInput`, `DatatypeInput`, `ConceptMapInput` | **Positional CSV row beans** (`@CsvBindByPosition`), all still bound to the original (pre-E2) column positions — see "Dual-layout CSV parsing" below for how newer (E2) sheets are handled without changing these. Each implements `convert()` → `ConverterImpl.Row`, including `r.versionTags = parseVersionTags()` (from `Convertible`'s default method) to carry forward the row's Core/Incubator Version tags, if any. |
 | `ConverterMap.java` | Loads `mappings/chapterdata.csv` into lookup tables (FHIR Resource/Data Type names, V2 chapter/section numbers, etc.) used to build TOC entries and resolve link targets. Currently a single flat table with no FHIR-version dimension. |
@@ -141,35 +141,50 @@ existed.
 
 ## Current branch: `r6_build`
 
-Work in progress on this branch (uncommitted at time of writing) is dependency-currency
-maintenance ahead of the R6 effort: bumping `opencsv` 4.5→5.12.0 (and the resulting
-`CsvValidationException` catch-clause changes in `Convert.java`/`ConverterMap.java`),
-`commons-io`/`commons-text`/`junit` version bumps in `pom.xml`, and pinning the IG template
-to `1.0.0`. This is groundwork for Stage 1, not R6-specific logic yet.
+All R4/R6 dual-support work so far lives on this branch, unmerged to `master`. Two
+change requests have landed here so far (see below); a third
+(`add-per-release-conceptmap-groups`) is in progress.
 
 ## R4/R6 dual-support effort — status
 
 **Goal:** support generating both FHIR R4 and FHIR R6 mapping content from the same V2
-source data, driven by the new **Core Version** (`F-R4` / `F-R6` / both) column being added
-to every Google Sheet tab.
+source data, driven by the **Core Version** (`F-R4` / `F-R6` / both) column on every
+Google Sheet tab.
 
-Full plan (proposal/specs/design/tasks): `openspec/changes/add-fhir-r6-support/`. Status
-per `tasks.md`:
-1. **Stage 1 (done)** — automated master-inventory refresh from the master Google Sheets
-   workbook (`Convert -m`), replacing manual per-tab export.
-2. **Stage 2 (done)** — dependency/plugin/CI currency; confirmed a full `build.bat`
-   (including SUSHI + IG Publisher) still builds cleanly against current data.
-3. **Stage 3 (in progress)** — per-row Core/Incubator Version tag parsing. See "Dual-layout
-   CSV parsing" above.
-4. **Stage 4 (not started)** — version-aware link resolution (`ConverterMap`/`makeFhirLink`
-   need an R6 name dimension) and the one-build-vs-two-builds IG Publisher spike.
+- **`add-fhir-r6-support` (archived as `openspec/changes/archive/2026-09-22-add-fhir-r6-support/`,
+  folded into `openspec/specs/`)** — Stages 1–4: automated master-inventory refresh
+  (`Convert -m`), dependency/plugin currency, per-row Core/Incubator Version tag parsing
+  (`Row.versionTags`, "Dual-layout CSV parsing" above), and version-aware link resolution
+  (`makeFhirLink`/`ConverterMap` resolve independently per tagged release, falling back
+  and warning when a name is valid under one release but not another). The
+  one-build-vs-two-builds spike resolved to **one build**: the IG Publisher places no
+  terminology binding on `ConceptMap.group.element.target.code` at all, so it never
+  validates a value it can't resolve against the loaded core package - R6-targeted
+  content coexists with R4-targeted content in the same R4-declared build with no
+  conflict.
+- **`add-per-release-conceptmap-groups` (in progress:
+  `openspec/changes/add-per-release-conceptmap-groups/`)** — customer review of
+  `add-fhir-r6-support`'s output asked for more: both releases' answers visible at once
+  (not one fallback-resolved answer), plus a reader-facing toggle UI, plus a downstream
+  mechanical transform producing genuinely R6-shaped `ConceptMap`s as a separate package.
+  `ConverterImpl.store()` now partitions each artifact's rows into one `ConceptMap.group`
+  per FHIR release its rows are tagged for, each carrying its own `group.target`
+  (a `StructureDefinition` canonical for structural targets, the real code-system URI
+  unchanged for Table-type targets) and `group.targetVersion` (`"4.0.1"`/`"6.0.0"`).
+  **Known, tracked, non-blocking issue found during this work**: the current IG
+  Publisher validator treats a real `group.target` URI as a strict terminology binding,
+  producing ~2000 `CONCEPTMAP_GROUP_TARGET_CODE_INVALID` errors/warnings against
+  structural `target.code` values (FHIRPath-style paths, not codes) - per direct
+  discussion, this is a validator bug to be fixed upstream (likely by Gino Canessa), not
+  a defect in this design; see `add-per-release-conceptmap-groups/design.md`'s Risks.
 
-**Do not assume the R4 `ConceptMap` shape can be reused unmodified for a future,
-genuinely-R6-shaped emitter** — R6 renames `equivalence`→`relationship`,
-`source`/`target`→`sourceScope[x]`/`targetScope[x]`, and replaces `dependsOn.property` (a URI)
-with `dependsOn.attribute` (a `code` resolved against a new top-level `property`/
-`additionalAttribute` declaration on the ConceptMap) — which is exactly the mechanism
-`ConverterImpl.addConstraints()` uses today for the ANTLR/FHIRPath/Narrative condition
-extensions. **This change deliberately does not do that** (see the proposal's "Why") — R6
-output stays inside the existing R4-shaped `ConceptMap`; only target names/links vary by
-tag. A genuinely R6-shaped emitter is scoped as a separate, future change.
+**The genuinely-R6-shaped `ConceptMap` question is no longer "deferred, out of scope"** —
+`add-per-release-conceptmap-groups`'s `r6-package-transform` capability does exactly that,
+as a separate, automated, post-build mechanical transform (not inside `Convert`/SUSHI):
+it reads the already-built R4-shaped output, drops any group whose `targetVersion` is
+`"4.0.1"`, and rewrites what's left (`equivalence`→`relationship`,
+`dependsOn.property`→`dependsOn.attribute`+`additionalAttribute`,
+`sourceUri`/`targetUri`→`sourceScopeUri`/`targetScopeUri` - `group.source`/`group.target`
+are confirmed **not** renamed in R6) into a genuinely R6-shaped resource, packaged and
+linked separately from the main IG. See that change's `design.md`/`tasks.md` for the
+full mechanics and current implementation status.
