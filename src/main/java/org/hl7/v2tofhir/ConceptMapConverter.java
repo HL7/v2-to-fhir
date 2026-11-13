@@ -15,6 +15,8 @@ package org.hl7.v2tofhir;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,38 +60,55 @@ public class ConceptMapConverter extends ConverterImpl<ConceptMapInput> implemen
 
     @Override
     protected void writeIntro(List<ConceptMapInput> beans, PrintWriter w) {
-        w.println("<table class='grid'><thead>");
-        w.print("<tr><th colspan='3' style='border-right: 2px solid black;'>HL7 v2</th>");
-        w.print("<th colspan='3' style='border-right: 2px solid black;'>Condition (IF True, args)</th>");
-        w.println("<th colspan='4'>HL7 FHIR</th><th rowspan='2'>Comments</th></tr>");
+        w.println(renderToggleButtons(beans));
 
-        w.print("<tr><th>Code</th><th>Text</th><th>Code System</th><th>Computable ANTLR</th><th>Computable FHIRPath</th><th>Narrative</th>");
-        w.println("<th>Code</th><th>Proposed Extension</th><th>Display</th><th>Code System</th></tr></thead>");
-
-        w.println("<tbody>");
-
+        List<ConceptMapInput> rows = new ArrayList<>();
+        List<Integer> lines = new ArrayList<>();
         int count = 0;
         for (ConceptMapInput bean: beans) {
             if (count++ < 2) {
                 continue;
             }
-            String cols[] = {
-                escapeHtmlString(bean.v2Code), escapeHtmlString(bean.v2Text), escapeHtmlString(bean.v2CodeSystem),
-                escapeHtmlString(bean.conditionANTLR), escapeHtmlString(bean.conditionfhirPath), escapeHtmlString(bean.conditionNarrative),
-                escapeHtmlString(bean.fhirCode), escapeHtmlString(bean.fhirExtension), escapeHtmlString(bean.fhirDisplay),
-                makeFhirLink(bean.fhirCodeSystem, count, bean.parseVersionTags()),
-                escapeHtmlString(bean.comments)
-            };
-            w.print("<tr>");
-            for (String col: cols) {
-                if (escapeHtmlString(bean.v2CodeSystem).equals(col) || escapeHtmlString(bean.conditionNarrative).equals(col)) {
-                    w.printf("<td style='border-right: 2px'>%s</td>", col);
-                } else {
-                    w.printf("<td>%s</td>", col);
-                }
+            if (bean.isBlank()) {
+                continue;
             }
-            w.println("</tr>");
+            if (StringUtils.isBlank(bean.v2Code)) {
+                warn("Row has no V2 identifier%n", count);
+            }
+            rows.add(bean);
+            lines.add(count);
         }
-        w.println("</tbody></table>");
+
+        List<ColGroup<ConceptMapInput>> groups = Arrays.asList(
+            new ColGroup<>("HL7 v2", Arrays.asList(
+                new Col<>("Code", "", false, (ConceptMapInput b) -> escapeHtmlString(b.v2Code)),
+                new Col<>("Text", "", false, (ConceptMapInput b) -> escapeHtmlString(b.v2Text)),
+                new Col<>("Code System", "", true, (ConceptMapInput b) -> escapeHtmlString(b.v2CodeSystem))
+            )),
+            new ColGroup<>("FHIR Version", Arrays.asList(
+                new Col<>("Core", "The FHIR release(s) this row's mapping applies to.",
+                    false, (ConceptMapInput b) -> coreVersionDisplay(b.parseVersionTags())),
+                new Col<>("Incubator", "The Incubator Version this row's mapping applies to, if not a core release.",
+                    true, (ConceptMapInput b) -> incubatorVersionDisplay(b.parseVersionTags()))
+            )),
+            new ColGroup<>("Condition", "If the condition is true, the mapping applies.", Arrays.asList(
+                new Col<>("ANTLR", "", false, (ConceptMapInput b) -> escapeHtmlString(b.conditionANTLR)),
+                new Col<>("FHIRPath", "", false, (ConceptMapInput b) -> escapeHtmlString(b.conditionfhirPath)),
+                new Col<>("Narrative", "", true, (ConceptMapInput b) -> escapeHtmlString(b.conditionNarrative))
+            )),
+            new ColGroup<>("HL7 FHIR", Arrays.asList(
+                new Col<>("Code", "", false, (ConceptMapInput b) -> escapeHtmlString(b.fhirCode)),
+                new Col<>("Proposed Extension", "", false, (ConceptMapInput b) -> escapeHtmlString(b.fhirExtension)),
+                new Col<>("Display", "", false, (ConceptMapInput b) -> escapeHtmlString(b.fhirDisplay)),
+                new Col<>("Code System", "", false,
+                    (ConceptMapInput b, Integer line) -> makeFhirLink(b.fhirCodeSystem, line, b.parseVersionTags()))
+            )),
+            new ColGroup<>("Comments", true, Arrays.asList(
+                new Col<>("Comments", "", false, (ConceptMapInput b) -> escapeHtmlString(b.comments))
+            ))
+        );
+
+        int[] lineNumbers = lines.stream().mapToInt(Integer::intValue).toArray();
+        renderIntroTable(rows, lineNumbers, w, groups, (ConceptMapInput b) -> comboClass(b.parseVersionTags()));
     }
 }

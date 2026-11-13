@@ -75,6 +75,12 @@ public class ConceptMapInput implements Convertible, Cloneable {
         return r;
     }
 
+    /** True if every column on this row is blank - stray padding at the end of a sheet. */
+    public boolean isBlank() {
+        return StringUtils.isAllBlank(v2Code, v2Text, v2CodeSystem, conditionANTLR, conditionfhirPath,
+            conditionNarrative, fhirCode, fhirExtension, fhirDisplay, fhirCodeSystem, comments);
+    }
+
     public ConceptMapInput copy() {
         try {
             return (ConceptMapInput) clone();

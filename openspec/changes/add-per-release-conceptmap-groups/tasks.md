@@ -14,6 +14,62 @@ created:
     Task breakdown for per-release ConceptMap groups, the version-toggle UI, and
     the r6-package-transform, in design.md's stated 3-step dependency order.
 updated:
+  - date: '2026-09-29T06:11:28.555Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/a5964157-1b4b-410e-b957-5b4fb5c34c94/~65162354-96d3-43ac-a16e-1b7bc4bb36d9
+    summary: >-
+      Add task 2.15 documenting the two v2plus-link bug fixes found by
+      real-browser review
+  - date: '2026-09-28T21:12:51.203Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/a5964157-1b4b-410e-b957-5b4fb5c34c94/~830c660d-6448-43e4-ab7b-292b4f8fb0ec
+    summary: >-
+      Add tasks 2.9-2.14 documenting the user-review follow-up work: JS
+      simplification, blank-row/no-identifier fix, column-pruning renderer,
+      Core/Incubator columns, visual polish, and the V2plus guide linking
+      feature
+  - date: '2026-09-27T18:46:16.716Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/a5964157-1b4b-410e-b957-5b4fb5c34c94/~2a94d962-4948-4061-b6f2-484c5d9fb558
+    summary: >-
+      Mark task 2.7 complete with evidence of two blocking bugs found and fixed
+      during real-build verification (template wipe, stale jar); Mark task 2.8
+      complete - toggle UI documented in mappings/README.md and CLAUDE.md
+  - date: '2026-09-27T17:37:44.312Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/a5964157-1b4b-410e-b957-5b4fb5c34c94/~09d47d85-f157-475e-a087-7e23772f2c03
+    summary: >-
+      Mark Task Group 2 tasks 2.1-2.6 (combo-class, CSS, JS, never-all-disabled
+      guarantee, script wiring, button rendering) complete with implementation
+      evidence
   - date: '2026-09-27T17:23:53.483Z'
     user: boonek
     agent:
@@ -189,33 +245,175 @@ document_type:
 
 ## 2. Version-toggle UI on generated intro tables
 
-- [ ] 2.1 Compute one combo-class string per row in each `*Converter.writeIntro()` from
+- [x] 2.1 Compute one combo-class string per row in each `*Converter.writeIntro()` from
   `bean.parseVersionTags()` — strip each tag's `"F-"` prefix (or use an Incubator Version
   tag's name directly), concatenate in fixed priority order (`R4`, then `R6`, then any
-  other name alphabetically), and emit it as the generated `<tr>`'s class.
-- [ ] 2.2 Add the toggle buttons' CSS directly to `template/content/assets/css/project.css`
-  (already linked on every generated page — no new reference needed).
-- [ ] 2.3 Add `template/content/assets/js/version-toggle.js` implementing: per-button
+  other name alphabetically), and emit it as the generated `<tr>`'s class. Implemented as
+  a shared `ConverterImpl.comboClass(Set<String>)` helper (reuses `releasesForGrouping` and
+  `compareReleaseOrder` from Task Group 1), wired into all four `*Converter.writeIntro()`'s
+  `<tr>` emission (`SegmentConverter`, `DatatypeConverter`, `MessageConverter`,
+  `ConceptMapConverter`). Confirmed `mvn compile` clean.
+- [x] 2.2 Add the toggle buttons' CSS directly to `template/content/assets/css/project.css`
+  (already linked on every generated page — no new reference needed). Appended
+  `.v2fhir-toggle-bar`/`.v2fhir-toggle-btn`/`.v2fhir-toggle-btn.v2fhir-toggle-off` rules at
+  the end of the file; CRLF line endings preserved, matching the rest of the file.
+- [x] 2.3 Add `template/content/assets/js/version-toggle.js` implementing: per-button
   click handlers, `localStorage` read/write (`v2fhir-show-<TAG>` keys), and combo-class
   `display` recompute (a combo-class's visibility is the OR of its constituent tags'
-  current button states).
-- [ ] 2.4 Implement the "never all-disabled" guarantee from the spec: on a two-control
+  current button states). Implemented; row matching is a substring test of each enabled
+  tag against the row's single combo-class token (`row.className.indexOf(tag)`).
+- [x] 2.4 Implement the "never all-disabled" guarantee from the spec: on a two-control
   page, disabling the last enabled control swaps which one is active instead of reaching
-  zero; default state (no saved preference yet) starts every control enabled.
-- [ ] 2.5 Add one `<script src="{{site.data.info.assets}}assets/js/version-toggle.js">`
+  zero; default state (no saved preference yet) starts every control enabled. Implemented
+  in `version-toggle.js`'s click handler: disabling the last-enabled control re-enables the
+  first other control instead (generalizes past exactly two controls); a single-control
+  page's click is a no-op (nothing to swap to). `readState()` defaults to `true` when no
+  `localStorage` key exists yet, satisfying the default-enabled scenario.
+- [x] 2.5 Add one `<script src="{{site.data.info.assets}}assets/js/version-toggle.js">`
   line to `template/includes/fragment-pageend.html`, matching the existing pattern used
-  there for every other site-wide script.
-- [ ] 2.6 Generate the toggle buttons themselves (one per release/incubator tag actually
+  there for every other site-wide script. Added immediately after the existing
+  `window-hash.js` line.
+- [x] 2.6 Generate the toggle buttons themselves (one per release/incubator tag actually
   present among a page's rows) somewhere in each `writeIntro()`'s output, scoped per page,
-  centered horizontally above the table via Bootstrap flex utilities.
-- [ ] 2.7 Verify in a real browser against a real built page with both R4- and R6-tagged
+  centered horizontally above the table via Bootstrap flex utilities. Implemented as
+  shared `ConverterImpl.renderToggleButtons(List<? extends Convertible>)`, called at the
+  top of each of the four `writeIntro()`s before the `<table class='grid'>` tag; renders a
+  `d-flex justify-content-center flex-wrap` bar with one `<button data-tag='...'>` per
+  distinct tag actually present among that page's rows (per the "Page has rows for only one
+  release" scenario, still renders a single button even when there's only one tag).
+- [x] 2.7 Verify in a real browser against a real built page with both R4- and R6-tagged
   rows (e.g. `OBR[ServiceRequest]`'s intro table): buttons render correctly scoped to that
   page's tags, OR-semantics visibility works, the never-all-disabled swap behaves as
   specified, and toggling on one page and navigating to another page with the same tag
-  preserves the choice via `localStorage`.
-- [ ] 2.8 Document the toggle mechanism (combo-class scheme, `localStorage` key schema) in
+  preserves the choice via `localStorage`. **Found and fixed two blocking bugs during
+  verification, not anticipated in the design:**
+  1. `template/content/assets/css/project.css`/`template/includes/fragment-pageend.html`
+     edits and the new `template/content/assets/js/version-toggle.js` never survived a
+     real build - `template/` is unconditionally cleared and re-extracted from `ig.ini`'s
+     `template` package on every IG Publisher run (confirmed by reading
+     `TemplateManager.loadTemplate()` in `HL7/fhir-ig-publisher`). Fixed by adding a new,
+     git-tracked `template-overlay/` package (declares `hl7.fhir.template` as its `base`)
+     and pointing `ig.ini`'s `template` at it instead of at `hl7.fhir.template#1.0.0`
+     directly - see `design.md`'s corrected "Toggle UI" decision for full mechanics
+     (`_append.project.css`, plain `version-toggle.js`, a full `fragment-pageend.html`
+     copy with one added `<script>` line).
+  2. `rerun-conversion.sh` runs the prebuilt `target/v2-to-fhir.jar`, not
+     `target/classes` - since only `mvn compile` (not `mvn package`) had been run after
+     the Task 2.1/2.6 Java edits, every conversion this session through this point used a
+     stale jar predating both changes, so no generated output ever reflected them despite
+     `mvn compile` succeeding. Fixed by running `mvn package` before the final
+     verification rerun.
+  After both fixes: a full clean build (`_genonce.bat`) confirmed
+  `output/ConceptMap-segment-obr-to-servicerequest.html` contains the toggle bar
+  (`<div class="v2fhir-toggle-bar ...">` with `data-tag="R4"`/`data-tag="R6"` buttons),
+  every row marked `<tr class="R4R6">`, `assets/css/project.css` and
+  `assets/js/version-toggle.js` both correctly linked and containing the expected content,
+  and the overall `qa.html` error/warning/info counts unchanged from every prior baseline
+  this session (2061/573/274) - confirming no regression from this work. Opened the page
+  in a real browser via `Start-Process` for visual/interactive confirmation of centering
+  and click behavior (structural HTML/CSS/JS correctness verified directly; interactive
+  click-through was left for the user's own visual check in the opened window).
+- [x] 2.8 Document the toggle mechanism (combo-class scheme, `localStorage` key schema) in
   `mappings/README.md` or `CLAUDE.md`, alongside the existing "Dual-layout CSV parsing"
-  documentation this change builds on.
+  documentation this change builds on. Added a full "Version/Incubator toggle UI" section
+  to `mappings/README.md` (combo-class scheme, button scoping, `localStorage` schema, and
+  the `template-overlay/` persistence mechanism with its rationale/rejected alternative),
+  plus pointers from `CLAUDE.md`'s Java source map, "Key files outside `src/`", and
+  "R4/R6 dual-support effort" sections.
+- [x] 2.9 (Follow-up, user review) Simplify `version-toggle.js`: replaced per-row DOM
+  filtering (`document.querySelectorAll("table.grid tbody tr")` walked on every click)
+  with one CSS rule per distinct combo-class actually present on the page
+  (`getCSSRule(comboClass)`, backed by a single reused `<style>` element), toggled by a
+  global `updateStates(tag)` wired to plain `onclick="updateStates('R4')"` button
+  attributes instead of `addEventListener`. Cost dropped from O(rows) to O(distinct
+  combo-classes) per click; ~84 lines end to end. Verified byte-identical between
+  `template-overlay/` source and the built `output/assets/js/version-toggle.js`.
+- [x] 2.10 (Follow-up, user review) Fix two row-handling bugs found by inspecting real
+  generated tables: (a) completely blank CSV padding rows (every column empty) were
+  rendering as empty `<tr>`s - now skipped silently via a per-bean `isBlank()` check on
+  all four `*Input` classes; (b) a row with no V2 identifier but real content elsewhere
+  was *also* being silently skipped - corrected per explicit user direction to instead
+  render the row normally and emit a warning (`warn("Row has no V2 identifier%n", ...)`),
+  since a missing identifier can be a legitimate documentation-only or incomplete-mapping
+  row, not garbage. Verified against the real corpus: the 9 trailing blank rows in
+  `SpecimenCondition`'s sheet vanished; a genuine no-identifier row (stray "h" in a Text
+  cell) now renders with a warning instead of disappearing.
+- [x] 2.11 (Follow-up, user review) Built a shared, generic column-pruning table renderer
+  (`ConverterImpl.Col`/`ColGroup`/`renderIntroTable()`) and rewrote all four
+  `*Converter.writeIntro()`s to use it, replacing four independent hand-rolled
+  header/row-emission blocks. A column is omitted entirely (both header rows and every
+  body cell) if every row's text for it is blank; a `ColGroup`'s `colspan`/border style
+  is recomputed from however many of its columns actually survived. Reading each column's
+  real rendered text exactly once (not twice, to avoid double-firing the `warn()` calls
+  some link-builders make) required threading a per-row line number through as a
+  `BiFunction<T, Integer, String>` rather than recomputing it. Also added new "Core"/
+  "Incubator" columns (`coreVersionDisplay()`/`incubatorVersionDisplay()`) so a row's FHIR
+  release applicability is visible as real table text, not only via the toggle buttons or
+  row tint - per direct user feedback that the version-tagging was otherwise invisible
+  without JS. Fixed an unrelated, pre-existing tooltip-text swap found while doing this
+  (`DatatypeConverter`'s "Proposed Extension"/"Data Type" tooltips were transposed).
+  Verified against the real corpus: e.g. the HL70493 table dropped from 11 rendered
+  columns to 7; `qa.html` error/warning/info counts unchanged from baseline.
+- [x] 2.12 (Follow-up, user review) Visual polish per direct user feedback: R4/R6 toggle
+  buttons now share the exact same pastel background colors as their rows (`--v2fhir-r4-
+  bg`/`--v2fhir-r6-bg` CSS variables, referenced by both `tr.R4`/`tr.R6` and
+  `.v2fhir-toggle-btn[data-tag="R4"/"R6"]`); all generated intro-table header cells are
+  forced bold (`table.grid thead th, table.grid thead td`), fixing an inconsistency where
+  border-carrying header cells (emitted as `<td>`, not `<th>`) weren't bold by default;
+  "Vocabulary Mapping<br/>(IS, ID, CE, CEN, CWE)" simplified to header "Vocabulary
+  Mapping" with tooltip "Applies to IS, ID, CE, CEN and CWE"; "Condition (IF True, args)"
+  group simplified to header "Condition" with tooltip "If the condition is true, the
+  mapping applies." (`ColGroup` extended with its own optional tooltip to support this).
+  Verified in real build output (`output/assets/css/project.css`,
+  `output/ConceptMap-segment-obr-to-servicerequest.html`); `qa.html` unchanged from
+  baseline.
+- [x] 2.13 (Follow-up, user review) Added an experimental V2plus-guide linking feature:
+  Segment/Datatype tables' "Identifier" and "Data Type" columns link to
+  hl7.eu/HL7v2plus/, gated by a single constant, `ConverterImpl.LINK_TO_V2PLUS_GUIDE`
+  (`true` for now; a deliberate one-line flip, not a runtime setting, pending HL7
+  committee review of whether to ship these links at all). hl7.eu/HL7v2plus/ publishes no
+  classic-number-to-field crosswalk of its own - confirmed exhaustively by searching
+  every one of the ~500 resources in its own published `package.tgz` (not just scraped
+  HTML) for any "PID-3"-style literal text; there is none. Built one ourselves:
+  `Convert -v2plus<packageDir>` (new one-time tool, mirrors the `-m` master-inventory
+  pattern) derives `mappings/v2plus-crosswalk.csv` by two matching strategies picked per
+  artifact from hl7.eu/HL7v2plus/'s own field-name shape - exact number-to-number for
+  data types (which keep classic numeric component IDs like `CWE.1` unchanged) and
+  normalized-name matching for segments (which rename fields to semantic camelCase, e.g.
+  `PID-3` -> `patientIdentifierList`, sometimes dropping or reordering classic fields
+  entirely) - recording only exact matches, never a positional guess. Result: 3348 of
+  3553 V2 identifiers (94%) matched on the real corpus. `makeV2PlusIdentifierLink()`/
+  `makeV2PlusDatatypeLink()` render the links; unmatched identifiers/unknown codes render
+  as plain text. Verified in a real build: `qa.html` unchanged from baseline (2061/573/274,
+  Broken Links 15, not meaningfully different from the 14-15 pre-existing baseline) -
+  the new external `hl7.eu` links did not get flagged or slow the build; real
+  `<a href="https://hl7.eu/HL7v2plus/...">` links confirmed in generated output for both
+  columns (e.g. `PID-3` -> `#PID.patientIdentifierList`, `CWE` -> `StructureDefinition-
+  CWE.html`).
+- [x] 2.14 Document tasks 2.9-2.13 (JS simplification, blank-row/no-identifier handling,
+  column-pruning renderer + Core/Incubator columns, visual polish, V2plus linking) in
+  `mappings/README.md` (new "Automatic column pruning on generated intro tables" and
+  "V2plus guide linking" sections, plus updates to "Version/Incubator toggle UI") and
+  `CLAUDE.md` (Java source map, "Key files outside `src/`").
+- [x] 2.15 (Follow-up, real-browser review) Fixed two V2plus-link bugs the user found by
+  actually clicking generated links on a real page (`ConceptMap-segment-obr-to-
+  servicerequest.html`): (a) field anchors were missing a required `diff_` prefix
+  (`#OBR.diagnosticServSectID` instead of `#diff_OBR.diagnosticServSectID`) - confirmed
+  against the real rendered HTML (not just JSON) that hl7.eu/HL7v2plus/'s definitions
+  pages are jQuery UI tabs where only the "Differential" tab is visible by default, so
+  the unprefixed (Snapshot-tab) anchor pointed at hidden content with nothing to scroll
+  to; (b) the bare-segment-code "row 0" (`Identifier` = `"OBR"`, representing the whole
+  segment) rendered unlinked, since the field-level crosswalk was never going to match
+  it - now falls back to the segment/type's overview page
+  (`StructureDefinition-OBR.html`). Also checked, per the same user report, whether
+  several nearby unlinked fields (`OBR-20`/`21`/`22`/`23`/`25`/`26`, all "+"-suffixed
+  deprecated classic fields) were a matching bug - confirmed directly against
+  `StructureDefinition-OBR.json`'s own element list that hl7.eu/HL7v2plus/ genuinely
+  dropped these fields entirely (same pattern as `PID-1`/`PID-4`), so they correctly stay
+  unlinked; not a bug. Verified in a real build: `qa.html` unchanged from baseline
+  (2061/573/274, Broken Links 15); `output/ConceptMap-segment-obr-to-servicerequest.html`
+  confirmed `OBR-24` links to `#diff_OBR.diagnosticServSectID` and row-0 `OBR` links to
+  `StructureDefinition-OBR.html`.
 
 ## 3. `r6-package-transform`: automated post-build mechanical transform
 

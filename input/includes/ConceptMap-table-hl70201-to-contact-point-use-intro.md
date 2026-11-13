@@ -1,16 +1,22 @@
 
 This ConceptMap represents the mapping from the HL7 V2 Table HL70201 to the FHIR Contact Point Use Value Set. See also the <a href='https://github.com/HL7/v2-to-fhir/blob/master/input/fsh/Table HL70201 to Contact Point Use.fsh'>FHIR Shorthand</a> or the <a href='https://github.com/HL7/v2-to-fhir/blob/master/mappings/codesystems/HL7 Concept Map - FHIR E2_ TelecommunicationUseCode - Sheet1.csv'>CSV Source</a>.
+<div class='v2fhir-toggle-bar d-flex justify-content-center flex-wrap'>
+<button type='button' class='btn btn-outline-primary v2fhir-toggle-btn' data-tag='R4' onclick="updateStates('R4')">R4</button>
+<button type='button' class='btn btn-outline-primary v2fhir-toggle-btn' data-tag='R6' onclick="updateStates('R6')">R6</button>
+</div>
+
 <table class='grid'><thead>
-<tr><th colspan='3' style='border-right: 2px solid black;'>HL7 v2</th><th colspan='3' style='border-right: 2px solid black;'>Condition (IF True, args)</th><th colspan='4'>HL7 FHIR</th><th rowspan='2'>Comments</th></tr>
-<tr><th>Code</th><th>Text</th><th>Code System</th><th>Computable ANTLR</th><th>Computable FHIRPath</th><th>Narrative</th><th>Code</th><th>Proposed Extension</th><th>Display</th><th>Code System</th></tr></thead>
+<tr><th colspan='3' style='border-right: 2px solid black;'>HL7 v2</th><th colspan='1'>FHIR Version</th><th colspan='3'>HL7 FHIR</th></tr>
+<tr><th title=''>Code</th><th title=''>Text</th><td style='border-right: 2px' title=''>Code System</td><th title='The FHIR release(s) this row&apos;s mapping applies to.'>Core</th><th title=''>Code</th><th title=''>Display</th><th title=''>Code System</th></tr></thead>
 <tbody>
-<tr><td>PRN</td><td>Primary Residence Number</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td>home</td><td style='border-right: 2px'></td><td>Home</td><td><a href='https://hl7.org/fhir/R4/codesystem-contact-point-use.html'>http://hl7.org/fhir/contact-point-use</a></td><td style='border-right: 2px'></td></tr>
-<tr><td>ORN</td><td>Other Residence Number</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td></tr>
-<tr><td>WPN</td><td>Work Number</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td>work</td><td style='border-right: 2px'></td><td>Work</td><td><a href='https://hl7.org/fhir/R4/codesystem-contact-point-use.html'>http://hl7.org/fhir/contact-point-use</a></td><td style='border-right: 2px'></td></tr>
-<tr><td>VHN</td><td>Vacation Home Number</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td></tr>
-<tr><td>ASN</td><td>Answering Service Number</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td></tr>
-<tr><td>EMR</td><td>Emergency Number</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td></tr>
-<tr><td>NET</td><td>Network (email) Address</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td></tr>
-<tr><td>BPN</td><td>Beeper Number</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td></tr>
-<tr><td>PRS</td><td>Personal</td><td style='border-right: 2px'>HL70201</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td>mobile</td><td style='border-right: 2px'></td><td>Mobile</td><td><a href='https://hl7.org/fhir/R4/codesystem-contact-point-use.html'>http://hl7.org/fhir/contact-point-use</a></td><td style='border-right: 2px'></td></tr>
-</tbody></table>
+<tr class='R4R6'><td>PRN</td><td>Primary Residence Number</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td>home</td><td>Home</td><td><a href='https://hl7.org/fhir/R4/codesystem-contact-point-use.html'>http://hl7.org/fhir/contact-point-use</a></td></tr>
+<tr class='R4R6'><td>ORN</td><td>Other Residence Number</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td></td><td></td><td></td></tr>
+<tr class='R4R6'><td>WPN</td><td>Work Number</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td>work</td><td>Work</td><td><a href='https://hl7.org/fhir/R4/codesystem-contact-point-use.html'>http://hl7.org/fhir/contact-point-use</a></td></tr>
+<tr class='R4R6'><td>VHN</td><td>Vacation Home Number</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td></td><td></td><td></td></tr>
+<tr class='R4R6'><td>ASN</td><td>Answering Service Number</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td></td><td></td><td></td></tr>
+<tr class='R4R6'><td>EMR</td><td>Emergency Number</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td></td><td></td><td></td></tr>
+<tr class='R4R6'><td>NET</td><td>Network (email) Address</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td></td><td></td><td></td></tr>
+<tr class='R4R6'><td>BPN</td><td>Beeper Number</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td></td><td></td><td></td></tr>
+<tr class='R4R6'><td>PRS</td><td>Personal</td><td style='border-right: 2px'>HL70201</td><td>R4, R6</td><td>mobile</td><td>Mobile</td><td><a href='https://hl7.org/fhir/R4/codesystem-contact-point-use.html'>http://hl7.org/fhir/contact-point-use</a></td></tr>
+</tbody>
+</table>

@@ -55,6 +55,13 @@ public class MessageInput implements Cloneable, Convertible {
     public String getVersionTagsRaw() {
         return versionTagsRaw;
     }
+    /** True if every column on this row is blank - stray padding at the end of a sheet. */
+    public boolean isBlank() {
+        return StringUtils.isAllBlank(v2Sort, v2Code, v2Message, v2Name, v2Min, v2Max,
+            conditionANTLR, conditionfhirPath, conditionNarrative, fhirCode, segmentMap,
+            reference, comments);
+    }
+
     public MessageInput copy() {
         try {
             return (MessageInput) clone();

@@ -33,6 +33,7 @@ import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.ArrayList;
+import java.util.function.Function;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -1080,7 +1081,332 @@ public abstract class ConverterImpl<T extends Convertible> implements Converter 
         return "F-R6".equals(release) ? "6.0.0" : "4.0.1";
     }
 
+    /**
+     * The literal CSS class for an intro table row's {@code <tr>}: every version/incubator
+     * tag the row carries, concatenated into one token (e.g. {@code "R4R6"}) rather than
+     * emitted as separate space-delimited classes, so the version-toggle JS can test
+     * membership with a single substring check instead of parsing a multi-token class list.
+     * Ordered R4, then R6, then any other tag (an Incubator Version name) alphabetically, via
+     * the same {@link #compareReleaseOrder} used for group ordering. Untagged rows default to
+     * {@code "R4"}, matching {@link #releasesForGrouping}'s legacy-defaults-to-R4 convention.
+     */
+    protected static String comboClass(Set<String> versionTags) {
+        List<String> tags = new ArrayList<>(releasesForGrouping(versionTags));
+        tags.sort(ConverterImpl::compareReleaseOrder);
+        StringBuilder sb = new StringBuilder();
+        for (String tag : tags) {
+            sb.append(tag.startsWith("F-") ? tag.substring(2) : tag);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * The Bootstrap-styled version/incubator toggle bar for one intro table page: one button
+     * per distinct release/Incubator Version tag actually present among {@code beans} (which
+     * always starts with the two header rows every {@code *Converter.writeIntro()} skips), in
+     * the same R4-then-R6-then-alphabetical order as {@link #comboClass}. Runtime filtering
+     * behavior lives in {@code template/content/assets/js/version-toggle.js}, which matches
+     * each button's {@code data-tag} against rows' {@link #comboClass} via substring test.
+     * Returns an empty string for a page with no rows at all (nothing to filter).
+     */
+    protected static String renderToggleButtons(List<? extends Convertible> beans) {
+        Set<String> present = new java.util.LinkedHashSet<>();
+        int count = 0;
+        for (Convertible bean : beans) {
+            if (count++ < 2) {
+                continue;
+            }
+            present.addAll(releasesForGrouping(bean.parseVersionTags()));
+        }
+        if (present.isEmpty()) {
+            return "";
+        }
+        List<String> tags = new ArrayList<>(present);
+        tags.sort(ConverterImpl::compareReleaseOrder);
+        StringBuilder sb = new StringBuilder();
+        sb.append("<div class='v2fhir-toggle-bar d-flex justify-content-center flex-wrap'>\n");
+        for (String tag : tags) {
+            String label = tag.startsWith("F-") ? tag.substring(2) : tag;
+            sb.append(String.format(
+                "<button type='button' class='btn btn-outline-primary v2fhir-toggle-btn' data-tag='%s' onclick=\"updateStates('%s')\">%s</button>%n",
+                label, label, label));
+        }
+        sb.append("</div>\n");
+        return sb.toString();
+    }
+
+    /** "R4" / "R4, R6" / etc., for a generated table's Core-version column. */
+    protected static String coreVersionDisplay(Set<String> versionTags) {
+        return displayTags(versionTags, true);
+    }
+
+    /** Incubator Version tag name(s), if any, for a generated table's Incubator column. */
+    protected static String incubatorVersionDisplay(Set<String> versionTags) {
+        return displayTags(versionTags, false);
+    }
+
+    private static String displayTags(Set<String> versionTags, boolean core) {
+        List<String> tags = new ArrayList<>();
+        for (String tag : releasesForGrouping(versionTags)) {
+            if (tag.startsWith("F-") == core) {
+                tags.add(core ? tag.substring(2) : tag);
+            }
+        }
+        tags.sort(ConverterImpl::compareReleaseOrder);
+        return String.join(", ", tags);
+    }
+
+    /**
+     * One column of a generated intro table: header text/tooltip, whether it takes the
+     * group's right-hand border, and how to read its displayed text from one bean. Used for
+     * both the empty-column-pruning pass and the actual cell rendering in
+     * {@link #renderIntroTable}, so the two can never drift out of sync with each other.
+     */
+    protected static final class Col<T> {
+        final String header;
+        final String title;
+        final boolean borderRight;
+        final java.util.function.BiFunction<T, Integer, String> text;
+
+        Col(String header, String title, boolean borderRight, Function<T, String> text) {
+            this(header, title, borderRight, (bean, line) -> text.apply(bean));
+        }
+
+        Col(String header, String title, boolean borderRight, java.util.function.BiFunction<T, Integer, String> text) {
+            this.header = header;
+            this.title = title;
+            this.borderRight = borderRight;
+            this.text = text;
+        }
+    }
+
+    /**
+     * One visual group of columns sharing a top-row header cell (e.g. "HL7 v2"). A
+     * {@code rowSpanTrailing} group (used for a single column like "Comments") gets a
+     * {@code rowspan='2'} cell in the top header row instead of a {@code colspan} cell, and
+     * contributes no cell to the second header row - matching this project's existing,
+     * hand-written table markup.
+     */
+    protected static final class ColGroup<T> {
+        final String label;
+        final String title;
+        final boolean rowSpanTrailing;
+        final List<Col<T>> cols;
+
+        ColGroup(String label, List<Col<T>> cols) {
+            this(label, "", false, cols);
+        }
+
+        ColGroup(String label, String title, List<Col<T>> cols) {
+            this(label, title, false, cols);
+        }
+
+        ColGroup(String label, boolean rowSpanTrailing, List<Col<T>> cols) {
+            this(label, "", rowSpanTrailing, cols);
+        }
+
+        ColGroup(String label, String title, boolean rowSpanTrailing, List<Col<T>> cols) {
+            this.label = label;
+            this.title = title;
+            this.rowSpanTrailing = rowSpanTrailing;
+            this.cols = cols;
+        }
+    }
+
+    /**
+     * Renders one generated intro table with automatic empty-column pruning: a column is
+     * omitted entirely (from both header rows and every row's cells) if every row's text for
+     * it is blank - "empty columns are a distraction to the reader," per the design this
+     * implements. Pruning is a single pass over the already-filtered {@code rows}, reading
+     * each column's real displayed text exactly once (the same value used for rendering), so
+     * link-resolving columns (e.g. {@code makeFhirLink}) never run twice and can't double up
+     * on the warnings some of them emit.
+     */
+    protected <T> void renderIntroTable(List<T> rows, int[] lineNumbers, PrintWriter w,
+            List<ColGroup<T>> groups, Function<T, String> rowClass) {
+        List<Col<T>> allCols = new ArrayList<>();
+        for (ColGroup<T> g : groups) {
+            allCols.addAll(g.cols);
+        }
+        String[][] cellText = new String[rows.size()][allCols.size()];
+        boolean[] keep = new boolean[allCols.size()];
+        for (int r = 0; r < rows.size(); r++) {
+            for (int c = 0; c < allCols.size(); c++) {
+                String text = allCols.get(c).text.apply(rows.get(r), lineNumbers[r]);
+                cellText[r][c] = text;
+                if (StringUtils.isNotBlank(text)) {
+                    keep[c] = true;
+                }
+            }
+        }
+
+        w.println("<table class='grid'><thead>");
+        w.print("<tr>");
+        int idx = 0;
+        for (ColGroup<T> g : groups) {
+            int span = 0;
+            boolean lastKeptBorderRight = false;
+            for (int c = 0; c < g.cols.size(); c++, idx++) {
+                if (keep[idx]) {
+                    span++;
+                    lastKeptBorderRight = g.cols.get(c).borderRight;
+                }
+            }
+            if (span == 0) {
+                continue;
+            }
+            String title = StringUtils.isNotBlank(g.title) ? g.title : g.rowSpanTrailing ? g.cols.get(0).title : "";
+            String titleAttr = StringUtils.isBlank(title) ? "" : String.format(" title='%s'", escapeHtmlAttr(title));
+            if (g.rowSpanTrailing) {
+                w.printf("<th rowspan='2'%s>%s</th>", titleAttr, g.label);
+            } else if (lastKeptBorderRight) {
+                w.printf("<th colspan='%d' style='border-right: 2px solid black;'%s>%s</th>", span, titleAttr, g.label);
+            } else {
+                w.printf("<th colspan='%d'%s>%s</th>", span, titleAttr, g.label);
+            }
+        }
+        w.println("</tr>");
+        w.print("<tr>");
+        idx = 0;
+        for (ColGroup<T> g : groups) {
+            for (Col<T> c : g.cols) {
+                if (keep[idx++] && !g.rowSpanTrailing) {
+                    String tag = c.borderRight ? "td" : "th";
+                    String style = c.borderRight ? " style='border-right: 2px'" : "";
+                    w.printf("<%s%s title='%s'>%s</%s>", tag, style, escapeHtmlAttr(c.title), c.header, tag);
+                }
+            }
+        }
+        w.println("</tr></thead>");
+        w.println("<tbody>");
+        for (int r = 0; r < rows.size(); r++) {
+            w.printf("<tr class='%s'>", rowClass.apply(rows.get(r)));
+            for (int c = 0; c < allCols.size(); c++) {
+                if (keep[c]) {
+                    String style = allCols.get(c).borderRight ? " style='border-right: 2px'" : "";
+                    w.printf("<td%s>%s</td>", style, cellText[r][c]);
+                }
+            }
+            w.println("</tr>");
+        }
+        w.println("</tbody>\n</table>");
+    }
+
     /** The release tags in {@code versionTags} other than {@code primary}, tried as fallbacks. */
+    /**
+     * Whether the "Identifier" and "Data Type" columns on generated Segment/Datatype intro
+     * tables link out to hl7.eu/HL7v2plus/ (a proposed FHIR-alike remodeling of HL7 V2).
+     * Experimental - not yet an HL7 committee-endorsed decision, so it's a single, easily
+     * flippable constant rather than a per-run setting: flip to {@code false} here if
+     * committee review says not to ship these links.
+     */
+    protected static final boolean LINK_TO_V2PLUS_GUIDE = true;
+
+    private static final String V2PLUS_BASE = "https://hl7.eu/HL7v2plus/";
+    private static Map<String, String> v2plusFieldCrosswalk;
+    private static Set<String> v2plusKnownCodes;
+
+    /**
+     * Loads {@code mappings/v2plus-crosswalk.csv} once (Code,V2 Identifier,V2 Name,V2Plus
+     * Field) - see {@code Convert.buildV2PlusCrosswalk()}, the one-time tool that generates
+     * it from a locally extracted hl7.eu/HL7v2plus/ package.tgz, since that site publishes
+     * no number/identifier-to-name crosswalk of its own. Missing file or read failure just
+     * leaves both lookups empty - links silently don't render rather than failing the build.
+     */
+    private static synchronized void loadV2PlusCrosswalk() {
+        if (v2plusFieldCrosswalk != null) {
+            return;
+        }
+        v2plusFieldCrosswalk = new HashMap<>();
+        v2plusKnownCodes = new HashSet<>();
+        File f = new File("mappings/v2plus-crosswalk.csv");
+        if (!f.exists()) {
+            return;
+        }
+        try (CSVReader r = new CSVReader(new FileReader(f))) {
+            String[] line;
+            boolean first = true;
+            while ((line = r.readNext()) != null) {
+                if (first) {
+                    first = false;
+                    continue;
+                }
+                if (line.length < 4) {
+                    continue;
+                }
+                v2plusKnownCodes.add(line[0]);
+                v2plusFieldCrosswalk.put(line[1], line[3]);
+            }
+        } catch (IOException | CsvValidationException e) {
+            System.err.printf("Unable to read mappings/v2plus-crosswalk.csv: %s%n", e.getMessage());
+        }
+    }
+
+    /** "PID" from "PID-3" or "CWE" from "CWE.1" - the segment/data type code a V2 identifier belongs to. */
+    private static String v2PlusCode(String v2Identifier) {
+        Matcher m = Pattern.compile("^[A-Za-z0-9]+").matcher(v2Identifier.trim());
+        return m.find() ? m.group() : null;
+    }
+
+    /**
+     * Links a Segment/Datatype table's "Identifier" cell (e.g. "PID-3", "CWE.1", or a bare
+     * segment/data type code like "OBR" for the row representing the whole segment) to
+     * hl7.eu/HL7v2plus/, if {@link #LINK_TO_V2PLUS_GUIDE} is on - plain, unlinked
+     * {@code displayText} otherwise (no exact match is ever guessed at).
+     *
+     * <p>Field-level anchors use the {@code diff_} prefix (e.g.
+     * {@code #diff_PID.patientIdentifierList}), confirmed against the real rendered page
+     * (not just its raw JSON): a definitions page's "Differential"/"Key Elements"/
+     * "Snapshot" content are three jQuery UI tabs sharing one page, each with its own
+     * identically-suffixed anchor ({@code diff_}/{@code key_}/no prefix) - only the
+     * default-active tab ("Differential") is actually visible on page load, so jumping to
+     * the unprefixed (Snapshot-tab) anchor lands on `display:none` content and doesn't
+     * scroll anywhere. Found by a real-browser check after the un-prefixed anchor shipped
+     * broken.
+     */
+    protected static String makeV2PlusIdentifierLink(String v2Identifier, String displayText) {
+        if (!LINK_TO_V2PLUS_GUIDE || StringUtils.isBlank(v2Identifier)) {
+            return displayText;
+        }
+        loadV2PlusCrosswalk();
+        String trimmed = v2Identifier.trim();
+        String code = v2PlusCode(v2Identifier);
+        if (code == null) {
+            return displayText;
+        }
+        if (trimmed.equals(code)) {
+            // A bare segment/data type code (no "-N"/".N" suffix) - the row representing
+            // the whole segment/type itself, not one specific field. Link to its overview
+            // page, matching makeV2PlusDatatypeLink()'s target for the same code.
+            return v2plusKnownCodes.contains(code)
+                ? String.format("<a href='%sStructureDefinition-%s.html'>%s</a>", V2PLUS_BASE, code, displayText)
+                : displayText;
+        }
+        String field = v2plusFieldCrosswalk.get(trimmed);
+        if (field == null) {
+            return displayText;
+        }
+        return String.format("<a href='%sStructureDefinition-%s-definitions.html#diff_%s.%s'>%s</a>",
+            V2PLUS_BASE, code, code, field, displayText);
+    }
+
+    /**
+     * Links a Segment/Datatype table's "Data Type" cell (the V2-side data type code, e.g.
+     * "CWE") to that data type's page on hl7.eu/HL7v2plus/, if {@link #LINK_TO_V2PLUS_GUIDE}
+     * is on and the code is confirmed present there - plain, unlinked {@code displayText}
+     * otherwise.
+     */
+    protected static String makeV2PlusDatatypeLink(String v2Datatype, String displayText) {
+        if (!LINK_TO_V2PLUS_GUIDE || StringUtils.isBlank(v2Datatype)) {
+            return displayText;
+        }
+        loadV2PlusCrosswalk();
+        if (!v2plusKnownCodes.contains(v2Datatype.trim())) {
+            return displayText;
+        }
+        return String.format("<a href='%sStructureDefinition-%s.html'>%s</a>", V2PLUS_BASE, v2Datatype.trim(), displayText);
+    }
+
     private static Iterable<String> otherReleases(Set<String> versionTags, String primary) {
         if (versionTags == null) {
             return java.util.Collections.emptyList();

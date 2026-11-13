@@ -1,0 +1,9 @@
+{
+  "name": "v2fhir.toggle.template",
+  "version": "0.1.0",
+  "type": "IG-Template",
+  "base": "hl7.fhir.template",
+  "dependencies": {
+    "hl7.fhir.template": "1.0.0"
+  }
+}

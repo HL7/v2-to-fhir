@@ -1,3 +1,39 @@
+---
+schema_version: '1.0'
+updated:
+  - date: '2026-09-28T21:12:04.300Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/a5964157-1b4b-410e-b957-5b4fb5c34c94/~830c660d-6448-43e4-ab7b-292b4f8fb0ec
+    summary: >-
+      Point CLAUDE.md's Java source map at the new column-pruning renderer,
+      Convert -v2plus tool, and v2plus link builders; Add
+      mappings/v2plus-crosswalk.csv to CLAUDE.md's Key files list
+  - date: '2026-09-27T18:46:09.120Z'
+    user: boonek
+    agent:
+      name: claude-code
+      version: '1.0'
+    llm:
+      name: claude-sonnet-5
+      version: '1.0'
+    prompt_uri: >-
+      prompt:/claude-code/a5964157-1b4b-410e-b957-5b4fb5c34c94/~2a94d962-4948-4061-b6f2-484c5d9fb558
+    summary: >-
+      Document comboClass/renderToggleButtons and the template-overlay
+      persistence fix in CLAUDE.md (Task 2.8); Add toggle-UI summary paragraph
+      to CLAUDE.md's R4/R6 dual-support status section (Task 2.8)
+change_request: add-per-release-conceptmap-groups
+created:
+  date: '2026-09-22T05:05:26.000Z'
+  user: Keith W. Boone
+---
 # v2-to-fhir — Project Notes
 
 This is the source repository for the HL7 **V2 to FHIR** Implementation Guide.
@@ -95,9 +131,9 @@ Conversion dispatches by filename substring (see `Convert.getType()`):
 
 | File | Role |
 |---|---|
-| `Convert.java` | CLI entry point: arg parsing, download orchestration, conversion dispatch, chapter/index generation (`message_maps.md` etc.), FHIR-artifact link resolution (`getFhirLocation`). |
+| `Convert.java` | CLI entry point: arg parsing, download orchestration, conversion dispatch, chapter/index generation (`message_maps.md` etc.), FHIR-artifact link resolution (`getFhirLocation`). `-v2plus<packageDir>` is a one-time tool (`buildV2PlusCrosswalk()`) that derives `mappings/v2plus-crosswalk.csv` from a locally extracted hl7.eu/HL7v2plus/ `package.tgz` — see `mappings/README.md`'s "V2plus guide linking" section. |
 | `Converter` / `Convertible` | Interfaces: `Converter` = one source file's conversion session (load/store/getters); `Convertible` = one CSV row's `convert()` into a `ConverterImpl.Row`. |
-| `ConverterImpl.java` | Abstract base for all converters. **This is where FHIR-version-specific behavior lives**: `FHIR_BASE`/`FHIR_BASE_R6` link-building bases (`makeFhirLink`, `makeSegmentLink`, `makeDataTypeLink`, `makeTableLink`, all version-aware per row since `add-fhir-r6-support`), and **FSH emission for `ConceptMap` instances** (`store()`, `writeHeader()`, `addConstraints()` — the latter emits the `dependsOn` extensions for ANTLR/FHIRPath/Narrative conditions). Since `add-per-release-conceptmap-groups`, `store()` partitions each artifact's rows into one `group` per FHIR release its rows are tagged for (see "R4/R6 dual-support effort" below), not one group per artifact. |
+| `ConverterImpl.java` | Abstract base for all converters. **This is where FHIR-version-specific behavior lives**: `FHIR_BASE`/`FHIR_BASE_R6` link-building bases (`makeFhirLink`, `makeSegmentLink`, `makeDataTypeLink`, `makeTableLink`, all version-aware per row since `add-fhir-r6-support`), and **FSH emission for `ConceptMap` instances** (`store()`, `writeHeader()`, `addConstraints()` — the latter emits the `dependsOn` extensions for ANTLR/FHIRPath/Narrative conditions). Since `add-per-release-conceptmap-groups`, `store()` partitions each artifact's rows into one `group` per FHIR release its rows are tagged for (see "R4/R6 dual-support effort" below), not one group per artifact. `comboClass()`/`renderToggleButtons()` (shared by all four `*Converter.writeIntro()`s) compute the version-toggle UI's per-row CSS class and per-page button bar; `renderIntroTable()`/`Col`/`ColGroup` are the shared, generic table renderer with automatic empty-column pruning; `makeV2PlusIdentifierLink()`/`makeV2PlusDatatypeLink()` (gated by `LINK_TO_V2PLUS_GUIDE`) link Segment/Datatype "Identifier"/"Data Type" columns to hl7.eu/HL7v2plus/ — see `mappings/README.md`'s "Version/Incubator toggle UI", "Automatic column pruning", and "V2plus guide linking" sections. |
 | `MessageConverter`, `SegmentConverter`, `DatatypeConverter`, `ConceptMapConverter` | Thin `ConverterImpl<T>` subclasses per artifact type; mostly just wire up the right `Convertible` bean type and `writeIntro()`. |
 | `MessageInput`, `SegmentInput`, `DatatypeInput`, `ConceptMapInput` | **Positional CSV row beans** (`@CsvBindByPosition`), all still bound to the original (pre-E2) column positions — see "Dual-layout CSV parsing" below for how newer (E2) sheets are handled without changing these. Each implements `convert()` → `ConverterImpl.Row`, including `r.versionTags = parseVersionTags()` (from `Convertible`'s default method) to carry forward the row's Core/Incubator Version tags, if any. |
 | `ConverterMap.java` | Loads `mappings/chapterdata.csv` into lookup tables (FHIR Resource/Data Type names, V2 chapter/section numbers, etc.) used to build TOC entries and resolve link targets. Currently a single flat table with no FHIR-version dimension. |
@@ -127,11 +163,14 @@ existed.
 - `mappings/{messages,segments,datatypes,codesystems}/*.csv` — one CSV per artifact sheet
   (current 2-header-row, positional-column format — see column layout in each `*Input.java`).
 - `mappings/chapterdata.csv` — static structural/TOC data (not sheet-derived).
+- `mappings/v2plus-crosswalk.csv` — one-time-derived crosswalk from V2 field/component
+  identifiers to hl7.eu/HL7v2plus/'s own field names, built by `Convert -v2plus<dir>`; see
+  `mappings/README.md`'s "V2plus guide linking" section.
 - `mappings/*/filetourl.properties` — generated map of downloaded filename → source Google
   Sheet URL, used to stamp a `RelatedArtifact` "derived-from" extension into each `.fsh`.
 - `sushi-config.yaml` — IG metadata; **`fhirVersion: 4.0.1`, single value** — the whole IG
   currently targets exactly one FHIR release.
-- `ig.ini`, `fsh.ini`, `template/` — IG Publisher/SUSHI plumbing.
+- `ig.ini` — IG Publisher config; **`template =` points at `template-overlay` (git-tracked), not `hl7.fhir.template#1.0.0` directly** — see "Why these assets live under `template-overlay/`, not `template/`" in `mappings/README.md`. `fsh.ini` — SUSHI plumbing. `template/` — the IG Publisher's ephemeral, `.gitignore`'d, unconditionally-regenerated-every-run working copy of the resolved template chain; never edit it directly, edits do not survive a build. `template-overlay/` — this project's actual, persistent template customizations (toggle-UI CSS/JS, one amended `fragment-pageend.html`), layered on top of `hl7.fhir.template` via the publisher's own `base`/`dependencies` template-chain mechanism.
 - `input/fsh/` — generated FSH (do not hand-edit; regenerated by `Convert`).
 - `input/includes/ConceptMap-*-intro.md` / `-notes.md` — generated intro/notes fragments,
   one pair per ConceptMap, included by the corresponding narrative page.
@@ -177,6 +216,15 @@ Google Sheet tab.
   structural `target.code` values (FHIRPath-style paths, not codes) - per direct
   discussion, this is a validator bug to be fixed upstream (likely by Gino Canessa), not
   a defect in this design; see `add-per-release-conceptmap-groups/design.md`'s Risks.
+
+**`add-per-release-conceptmap-groups` also adds a reader-facing version-toggle UI** on
+every generated intro table: one Bootstrap button per FHIR release/Incubator Version tag
+actually present on that page, letting a reader hide rows for a release they don't care
+about, with choices persisted across pages via `localStorage`. See `mappings/README.md`'s
+"Version/Incubator toggle UI" section for the full mechanism, including why the CSS/JS
+live under a new `template-overlay/` folder rather than directly in `template/` (a real,
+empirically-confirmed persistence bug: `template/` is unconditionally wiped and
+re-extracted from `ig.ini`'s `template` package on every build).
 
 **The genuinely-R6-shaped `ConceptMap` question is no longer "deferred, out of scope"** —
 `add-per-release-conceptmap-groups`'s `r6-package-transform` capability does exactly that,

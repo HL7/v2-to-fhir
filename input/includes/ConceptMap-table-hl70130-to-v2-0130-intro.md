@@ -1,11 +1,17 @@
 
 This ConceptMap represents the mapping from the HL7 V2 Table HL70130 to the FHIR V2 0130 Value Set. See also the <a href='https://github.com/HL7/v2-to-fhir/blob/master/input/fsh/Table HL70130 to V2 0130.fsh'>FHIR Shorthand</a> or the <a href='https://github.com/HL7/v2-to-fhir/blob/master/mappings/codesystems/HL7 Concept Map - FHIR E2_ VisitUserCode - Sheet1.csv'>CSV Source</a>.
+<div class='v2fhir-toggle-bar d-flex justify-content-center flex-wrap'>
+<button type='button' class='btn btn-outline-primary v2fhir-toggle-btn' data-tag='R4' onclick="updateStates('R4')">R4</button>
+<button type='button' class='btn btn-outline-primary v2fhir-toggle-btn' data-tag='R6' onclick="updateStates('R6')">R6</button>
+</div>
+
 <table class='grid'><thead>
-<tr><th colspan='3' style='border-right: 2px solid black;'>HL7 v2</th><th colspan='3' style='border-right: 2px solid black;'>Condition (IF True, args)</th><th colspan='4'>HL7 FHIR</th><th rowspan='2'>Comments</th></tr>
-<tr><th>Code</th><th>Text</th><th>Code System</th><th>Computable ANTLR</th><th>Computable FHIRPath</th><th>Narrative</th><th>Code</th><th>Proposed Extension</th><th>Display</th><th>Code System</th></tr></thead>
+<tr><th colspan='3' style='border-right: 2px solid black;'>HL7 v2</th><th colspan='1'>FHIR Version</th><th colspan='3'>HL7 FHIR</th></tr>
+<tr><th title=''>Code</th><th title=''>Text</th><td style='border-right: 2px' title=''>Code System</td><th title='The FHIR release(s) this row&apos;s mapping applies to.'>Core</th><th title=''>Code</th><th title=''>Display</th><th title=''>Code System</th></tr></thead>
 <tbody>
-<tr><td>TE</td><td>Teaching</td><td style='border-right: 2px'>HL70130</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td>TE</td><td style='border-right: 2px'></td><td>Teaching</td><td><a href='https://hl7.org/fhir/R4/v2/0130/index.html'>http://terminology.hl7.org/CodeSystem/v2-0130</a></td><td style='border-right: 2px'></td></tr>
-<tr><td>HO</td><td>Home</td><td style='border-right: 2px'>HL70130</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td>HO</td><td style='border-right: 2px'></td><td>Home</td><td><a href='https://hl7.org/fhir/R4/v2/0130/index.html'>http://terminology.hl7.org/CodeSystem/v2-0130</a></td><td style='border-right: 2px'></td></tr>
-<tr><td>MO</td><td>Mobile Unit</td><td style='border-right: 2px'>HL70130</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td>MO</td><td style='border-right: 2px'></td><td>Mobile Unit</td><td><a href='https://hl7.org/fhir/R4/v2/0130/index.html'>http://terminology.hl7.org/CodeSystem/v2-0130</a></td><td style='border-right: 2px'></td></tr>
-<tr><td>PH</td><td>Phone</td><td style='border-right: 2px'>HL70130</td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td style='border-right: 2px'></td><td>PH</td><td style='border-right: 2px'></td><td>Phone</td><td><a href='https://hl7.org/fhir/R4/v2/0130/index.html'>http://terminology.hl7.org/CodeSystem/v2-0130</a></td><td style='border-right: 2px'></td></tr>
-</tbody></table>
+<tr class='R4R6'><td>TE</td><td>Teaching</td><td style='border-right: 2px'>HL70130</td><td>R4, R6</td><td>TE</td><td>Teaching</td><td><a href='https://hl7.org/fhir/R4/v2/0130/index.html'>http://terminology.hl7.org/CodeSystem/v2-0130</a></td></tr>
+<tr class='R4R6'><td>HO</td><td>Home</td><td style='border-right: 2px'>HL70130</td><td>R4, R6</td><td>HO</td><td>Home</td><td><a href='https://hl7.org/fhir/R4/v2/0130/index.html'>http://terminology.hl7.org/CodeSystem/v2-0130</a></td></tr>
+<tr class='R4R6'><td>MO</td><td>Mobile Unit</td><td style='border-right: 2px'>HL70130</td><td>R4, R6</td><td>MO</td><td>Mobile Unit</td><td><a href='https://hl7.org/fhir/R4/v2/0130/index.html'>http://terminology.hl7.org/CodeSystem/v2-0130</a></td></tr>
+<tr class='R4R6'><td>PH</td><td>Phone</td><td style='border-right: 2px'>HL70130</td><td>R4, R6</td><td>PH</td><td>Phone</td><td><a href='https://hl7.org/fhir/R4/v2/0130/index.html'>http://terminology.hl7.org/CodeSystem/v2-0130</a></td></tr>
+</tbody>
+</table>

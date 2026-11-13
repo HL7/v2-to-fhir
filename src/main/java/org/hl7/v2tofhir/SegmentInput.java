@@ -65,6 +65,13 @@ public class SegmentInput implements Cloneable, Convertible {
     public String getVersionTagsRaw() {
         return versionTagsRaw;
     }
+    /** True if every column on this row is blank - stray padding at the end of a sheet. */
+    public boolean isBlank() {
+        return StringUtils.isAllBlank(v2Sort, v2Code, v2Name, v2Datatype, v2Min, v2Max,
+            conditionANTLR, conditionfhirPath, conditionNarrative, fhirCode, fhirExtension,
+            fhirDatatype, fhirMin, fhirMax, v2DataTypeMap, fhirVocab, fhirValue, comments);
+    }
+
     public SegmentInput copy() {
         try {
             return (SegmentInput) clone();

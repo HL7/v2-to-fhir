@@ -24,13 +24,17 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.IOCase;
 import org.apache.commons.io.IOUtils;
@@ -39,6 +43,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.Triple;
 
 import com.opencsv.CSVReader;
+import com.opencsv.CSVWriter;
 import com.opencsv.exceptions.CsvValidationException;
 
 public class Convert {
@@ -86,6 +91,9 @@ public class Convert {
                 continue;
             } else if (arg.equals("-m")) {
                 downloadMasterInventory(output);
+                continue;
+            } else if (arg.startsWith("-v2plus")) {
+                buildV2PlusCrosswalk(arg.substring(7), output);
                 continue;
             }
             File f = new File(arg);
@@ -538,6 +546,168 @@ public class Convert {
             System.err.printf("Failure downloading master inventory tab '%s'%n", tab);
             ioex.printStackTrace();
         }
+    }
+
+    /**
+     * A field name every FHIR "DomainResource"-shaped logical model carries regardless of
+     * which V2 segment/data type it represents - not a real V2 field, so never a crosswalk
+     * candidate. Confirmed by inspecting real StructureDefinition-PID.json/-OBR.json from
+     * hl7.eu/HL7v2plus/'s own published package.tgz.
+     */
+    private static final Set<String> V2PLUS_BOILERPLATE_FIELDS = new HashSet<>(java.util.Arrays.asList(
+        "id", "meta", "implicitrules", "language", "text", "contained", "extension", "modifierextension"));
+
+    private static final Pattern V2PLUS_PATH_PATTERN = Pattern.compile("\"path\"\\s*:\\s*\"[A-Za-z0-9]+\\.([A-Za-z0-9]+)\"");
+
+    /**
+     * One-time tool: builds {@code v2plus-crosswalk.csv}, matching this project's own V2
+     * field identifiers (e.g. "PID-3") to hl7.eu/HL7v2plus/'s semantic field names (e.g.
+     * "patientIdentifierList"), for the (globally, experimentally flagged) V2plus-guide
+     * linking feature. There is no published number-to-name crosswalk on that site itself
+     * (confirmed by searching every resource in its own package.tgz) - this derives one by
+     * normalized-name matching this project's own "Name" column (e.g. "Patient Identifier
+     * List") against each StructureDefinition's ordered list of real (non-boilerplate)
+     * top-level field names. Only exact normalized matches are recorded; anything else is
+     * left out rather than guessed, so a reader never gets sent to the wrong field.
+     *
+     * @param packageDir path to a locally extracted hl7.eu/HL7v2plus/ package.tgz (either
+     *   the folder containing "package/", or the "package/" folder itself)
+     * @param output directory to write "v2plus-crosswalk.csv" into
+     */
+    private static void buildV2PlusCrosswalk(String packageDir, String output) {
+        File pkg = new File(packageDir, "package");
+        if (!pkg.isDirectory()) {
+            pkg = new File(packageDir);
+        }
+        if (!pkg.isDirectory()) {
+            ConverterImpl.report(true, packageDir, 0, "-v2plus package directory '%s' not found.%n", packageDir);
+            return;
+        }
+        List<String[]> crosswalk = new ArrayList<>();
+        crosswalk.add(new String[] { "Code", "V2 Identifier", "V2 Name", "V2Plus Field" });
+        int matched = 0, total = 0;
+        for (String mappingsDir : new String[] { "mappings/segments", "mappings/datatypes" }) {
+            File dir = new File(mappingsDir);
+            if (!dir.isDirectory()) {
+                continue;
+            }
+            for (File csv : FileUtils.listFiles(dir, new String[] { "csv" }, false)) {
+                String code = extractV2PlusCode(csv.getName());
+                if (code == null) {
+                    continue;
+                }
+                File sdFile = new File(pkg, "StructureDefinition-" + code + ".json");
+                if (!sdFile.exists()) {
+                    continue;
+                }
+                List<String> v2plusFields;
+                try {
+                    v2plusFields = extractV2PlusFieldNames(sdFile);
+                } catch (IOException e) {
+                    ConverterImpl.report(true, sdFile.getPath(), 0, "Unable to read '%s': %s%n", sdFile.getPath(), e.getMessage());
+                    continue;
+                }
+                // Data types keep their classic numeric component identifiers as-is in
+                // v2plus (e.g. "CWE.1", "CWE.2", ...) rather than renaming them - confirmed
+                // by inspecting StructureDefinition-CWE.json's own path list. Segments get
+                // semantic camelCase names instead (e.g. "patientIdentifierList" for
+                // PID-3), which have no number in common with our own identifier at all, so
+                // those need the normalized-name match instead of a number match.
+                boolean numeric = !v2plusFields.isEmpty() && v2plusFields.stream().allMatch(f -> f.matches("\\d+"));
+                Set<String> v2plusNumbers = numeric ? new HashSet<>(v2plusFields) : null;
+                Map<String, String> byNormalizedName = numeric ? null : new HashMap<>();
+                if (byNormalizedName != null) {
+                    for (String field : v2plusFields) {
+                        byNormalizedName.put(normalizeFieldName(field), field);
+                    }
+                }
+                for (String[] row : readIdentifierNameRows(csv)) {
+                    total++;
+                    String v2plusField;
+                    if (numeric) {
+                        String number = StringUtils.substringAfterLast(row[0], ".");
+                        v2plusField = v2plusNumbers.contains(number) ? number : null;
+                    } else {
+                        v2plusField = byNormalizedName.get(normalizeFieldName(row[1]));
+                    }
+                    if (v2plusField != null) {
+                        matched++;
+                        crosswalk.add(new String[] { code, row[0], row[1], v2plusField });
+                    }
+                }
+            }
+        }
+        File outFile = new File(output, "v2plus-crosswalk.csv");
+        try (CSVWriter w = new CSVWriter(new FileWriter(outFile))) {
+            w.writeAll(crosswalk);
+            System.out.printf("Wrote %s: matched %d of %d V2 identifiers to a v2plus field name%n", outFile.getPath(), matched, total);
+        } catch (IOException e) {
+            ConverterImpl.report(true, outFile.getPath(), 0, "Unable to write '%s': %s%n", outFile.getPath(), e.getMessage());
+        }
+    }
+
+    /** "PID" from "HL7 Segment - FHIR E2_ PID[Patient] - PID.csv"; null if the filename doesn't match this convention. */
+    private static String extractV2PlusCode(String filename) {
+        String afterMarker = StringUtils.substringAfter(filename, "E2_ ");
+        if (StringUtils.isBlank(afterMarker) || !afterMarker.contains("[")) {
+            return null;
+        }
+        return StringUtils.substringBefore(afterMarker, "[").trim();
+    }
+
+    /**
+     * The real (non-boilerplate) top-level field names in a StructureDefinition JSON file's
+     * element path list, in document order, deduplicated - e.g. ["patientID",
+     * "patientIdentifierList", "patientName", ...] for PID. Extracted with a targeted regex
+     * over the confirmed-flat {@code "path":"CODE.fieldName"} shape (verified against real
+     * files from hl7.eu/HL7v2plus/'s package.tgz) rather than a full JSON parse, since this
+     * is a one-time tool reading a narrow, already-confirmed structure.
+     */
+    private static List<String> extractV2PlusFieldNames(File structureDefinitionJson) throws IOException {
+        String json = FileUtils.readFileToString(structureDefinitionJson, StandardCharsets.UTF_8);
+        List<String> fields = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        Matcher m = V2PLUS_PATH_PATTERN.matcher(json);
+        while (m.find()) {
+            String field = m.group(1);
+            String key = field.toLowerCase();
+            if (V2PLUS_BOILERPLATE_FIELDS.contains(key) || !seen.add(key)) {
+                continue;
+            }
+            fields.add(field);
+        }
+        return fields;
+    }
+
+    /** Lowercased, alphanumeric-only form of a name, for matching "Patient Identifier List" against "patientIdentifierList". */
+    private static String normalizeFieldName(String name) {
+        return name == null ? "" : name.toLowerCase().replaceAll("[^a-z0-9]", "");
+    }
+
+    /**
+     * Reads just the Sort Order/Identifier/Name columns (positions 0/1/2) of a Segment or
+     * Data Type mapping CSV, skipping its two header rows. Those three columns sit before
+     * the E2 Core Version/Incubator Version splice point (position 6+), so they're at the
+     * same positions regardless of which layout the file is in - no need for the
+     * dual-layout detection {@code ConverterImpl.loadBeans()} does for the rest of the row.
+     */
+    private static List<String[]> readIdentifierNameRows(File csv) {
+        List<String[]> rows = new ArrayList<>();
+        try (CSVReader r = new CSVReader(new FileReader(csv))) {
+            String[] line;
+            int count = 0;
+            while ((line = r.readNext()) != null) {
+                if (count++ < 2) {
+                    continue;
+                }
+                if (line.length > 2 && StringUtils.isNotBlank(line[1]) && StringUtils.isNotBlank(line[2])) {
+                    rows.add(new String[] { line[1].trim(), line[2].trim() });
+                }
+            }
+        } catch (IOException | CsvValidationException e) {
+            ConverterImpl.report(true, csv.getPath(), 0, "Unable to read '%s': %s%n", csv.getPath(), e.getMessage());
+        }
+        return rows;
     }
 
     private static URLConnection getConnection(String theUrl) throws IOException, MalformedURLException {

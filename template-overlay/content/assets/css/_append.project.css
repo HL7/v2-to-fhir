@@ -1,0 +1,58 @@
+
+/* Version/Incubator toggle controls above generated intro tables (v2-to-fhir per-release
+   ConceptMap groups) - lets a reader filter visible rows by FHIR release or Incubator
+   Version tag. Behavior lives in assets/js/version-toggle.js. Appended onto the base
+   template's project.css by the IG Publisher's "_append." convention (see
+   template-overlay/package/package.json) rather than replacing it, since template/ itself
+   is regenerated fresh from hl7.fhir.template on every build. */
+.v2fhir-toggle-bar {
+  gap: 0.5rem;
+  margin: 0 0 0.75rem 0;
+}
+
+.v2fhir-toggle-btn {
+  min-width: 4rem;
+}
+
+.v2fhir-toggle-btn.v2fhir-toggle-off {
+  opacity: 0.45;
+}
+
+/* Subtle pastel row backgrounds so a reader can tell R4-only, R6/Incubator-only, and
+   dual-release rows apart at a glance, independent of the toggle buttons. R4 and R6 each
+   get their own tint; a row valid under both fades from one to the other. The R4/R6
+   toggle buttons reuse the same two colors (below) so a reader can visually match a
+   button to the rows it controls. */
+:root {
+  --v2fhir-r4-bg: #dce9fb;
+  --v2fhir-r6-bg: #e2f5e5;
+}
+
+tr.R4 {
+  background-color: var(--v2fhir-r4-bg);
+}
+
+tr.R6 {
+  background-color: var(--v2fhir-r6-bg);
+}
+
+tr.R4R6 {
+  background: linear-gradient(to right, var(--v2fhir-r4-bg), var(--v2fhir-r6-bg));
+}
+
+.v2fhir-toggle-btn[data-tag="R4"] {
+  background-color: var(--v2fhir-r4-bg);
+}
+
+.v2fhir-toggle-btn[data-tag="R6"] {
+  background-color: var(--v2fhir-r6-bg);
+}
+
+/* All generated intro-table header cells are bold, even the ones emitted as <td> (for
+   the group-boundary border style) rather than <th> - those don't get a browser's
+   default header-bold styling, which otherwise made them look inconsistent with every
+   other header cell in the same row. */
+table.grid thead th,
+table.grid thead td {
+  font-weight: bold;
+}
