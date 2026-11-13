@@ -2,14 +2,16 @@ HL7 v2,,,,,,FHIR Version,,Condition (IF True),,,HL7 FHIR,,,,,,,,,Comments
 Sort Order,Identifier,Name,Data Type,Cardinality - Min,Cardinality - Max,Core Version,Incubator Version,Computable ANTLR,Computable FHIRPath,Narrative,FHIR Attribute,,Data Type,Cardinality - Min,Cardinality - Max,Data Type Mapping,"Vocabulary Mapping
 (IS, ID, CE, CNE, CWE)",Assignment,,
 1,ORC-1,Order Control,ID,1,1,"F-R4, F-R6",,,,,,,,,,,,,,
-2,ORC-2,Placer Order Number,EI,0,1,"F-R4, F-R6",,,,,identifier[1],,Identifier,0,-1,EI[Identifier-Extension],,,,
-2,ORC-2,Placer Order Number,EI,0,1,"F-R4, F-R6",,,,,identifier[1].type.coding.code,,code,0,1,,,"""PLAC""",,
-2,ORC-2,Placer Order Number,EI,0,1,"F-R4, F-R6",,,,,identifier[1].type.coding.system,,uri,0,1,,,"""http://terminology.hl7.org/CodeSystem/v2-0203""",,
-2,ORC-2,Placer Order Number,EI,0,1,"F-R4, F-R6",,,,,basedOn(ServiceRequest),,Reference(ServiceRequest),0,-1,,,,,"The Placer Order Number may be used to find the ServiceRequest with the same ID to link the ServiceRequest and the DiagnosticReport which fulfills the order.
+2,ORC-2,Placer Order Number,EI,0,1,"F-R4, F-R6",,,,If OBR-2 in corresponding OBR is not present,identifier[1],,Identifier,0,-1,EI[Identifier-Extension],,,,"ORC-2 and OBR-2, when both present, should not yield duplicate DaignsosticReport.identifeir instances"
+2,ORC-2,Placer Order Number,EI,0,1,"F-R4, F-R6",,,,If OBR-2 in corresponding OBR is not present,identifier[1].type.coding.code,,code,0,1,,,"""PLAC""",,
+2,ORC-2,Placer Order Number,EI,0,1,"F-R4, F-R6",,,,If OBR-2 in corresponding OBR is not present,identifier[1].type.coding.system,,uri,0,1,,,"""http://terminology.hl7.org/CodeSystem/v2-0203""",,
+2,ORC-2,Placer Order Number,EI,0,1,"F-R4, F-R6",,,,,basedOn[1](ServiceRequest.identifier[1]),,Reference(ServiceRequest),0,-1,EIP[Identifier-PlacerAssignedIdentifier],,,,"The Placer Order Number may be used to find the ServiceRequest with the same ID to link the ServiceRequest and the DiagnosticReport which fulfills the order.
 Ideally, DiagnosticReport.identifier will be unique. Depending on how the resulting system populates the Filler ID, it may be desirable to concatenate the Filler ID with the procedure code and/or date/time to create a unique identifier."
-3,ORC-3,Filler Order Number,EI,0,1,"F-R4, F-R6",,,,,identifier[2],,Identifier,0,-1,EI[Identifier-Extension],,,,
-3,ORC-3,Filler Order Number,EI,0,1,"F-R4, F-R6",,,,,identifier[2].type.coding.code,,code,0,1,,,"""FILL""",,
-3,ORC-3,Filler Order Number,EI,0,1,"F-R4, F-R6",,,,,identifier[2].type.coding.system,,uri,0,1,,,"""http://terminology.hl7.org/CodeSystem/v2-0203""",,
+3,ORC-3,Filler Order Number,EI,0,1,"F-R4, F-R6",,,,If OBR-3 in corresponding OBR is not present,identifier[2],,Identifier,0,-1,EI[Identifier-Extension],,,,"ORC-3 and OBR-3, when both present, should not yield duplicate DaignsosticReport.identifeir instances"
+3,ORC-3,Filler Order Number,EI,0,1,"F-R4, F-R6",,,,If OBR-3 in corresponding OBR is not present,identifier[2].type.coding.code,,code,0,1,,,"""FILL""",,
+3,ORC-3,Filler Order Number,EI,0,1,"F-R4, F-R6",,,,If OBR-3 in corresponding OBR is not present,identifier[2].type.coding.system,,uri,0,1,,,"""http://terminology.hl7.org/CodeSystem/v2-0203""",,
+3,ORC-3,Filler Order Number,EI,0,1,"F-R4, F-R6",,,,,basedOn[1](ServiceRequest.identifier[2]),,Reference(ServiceRequest),0,-1,EIP[Identifier-FillerAssignedIdentifier],,,,"The Filler Order Number may be used to find the ServiceRequest with the same ID to link the ServiceRequest and the DiagnosticReport which fulfills the order.
+Ideally, DiagnosticReport.identifier will be unique. Depending on how the resulting system populates the Filler ID, it may be desirable to concatenate the Filler ID with the procedure code and/or date/time to create a unique identifier."
 4,ORC-4,Placer Group Number,EIP,0,1,"F-R4, F-R6",,,,,identifier[3],,Identifier,0,-1,EIP[Identifier-FillerAssignedIdentifier],,,,
 4,ORC-4,Placer Group Number,EIP,0,1,"F-R4, F-R6",,,,,identifier[4],,Identifier,0,-1,EIP[Identifier-PlacerAssignedIdentifier],,,,
 ,,,,,,"F-R4, F-R6",,,,,,,,,,,,,,

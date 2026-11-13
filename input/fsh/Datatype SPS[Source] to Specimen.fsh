@@ -37,7 +37,7 @@ Usage: #definition
 * group[0].element[0].target.extension[0].extension[2].url = "cardinalityMax"
 * group[0].element[0].target.extension[0].extension[2].valueInteger = 1
 * group[0].element[0].target.extension[0].extension[3].url = "mappedVia"
-* group[0].element[0].target.extension[0].extension[3].valueUrl = "ConceptMap/table-hl70487-to-v2-0487"
+* group[0].element[0].target.extension[0].extension[3].valueUrl = "SpecimenType"
 * group[0].element[0].target.display = "type"
 * group[0].element[1].code = #SPS.2
 * group[0].element[1].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
@@ -143,7 +143,7 @@ Usage: #definition
 * group[1].element[0].target.extension[0].extension[2].url = "cardinalityMax"
 * group[1].element[0].target.extension[0].extension[2].valueInteger = 1
 * group[1].element[0].target.extension[0].extension[3].url = "mappedVia"
-* group[1].element[0].target.extension[0].extension[3].valueUrl = "ConceptMap/table-hl70487-to-v2-0487"
+* group[1].element[0].target.extension[0].extension[3].valueUrl = "SpecimenType"
 * group[1].element[0].target.display = "type"
 * group[1].element[1].code = #SPS.2
 * group[1].element[1].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"

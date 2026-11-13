@@ -25,10 +25,11 @@ Sort Order,Identifier,Name,Data Type,Cardinality - Min,Cardinality - Max,Core Ve
 5,ORC-5,Order Status,ID,0,1,"F-R4, F-R6",,,,,status,,code,1,1,,OrderStatus,,,
 6,ORC-6,Response Flag,ID,0,1,"F-R4, F-R6",,,,,,,,,,,,,,
 7,ORC-7,Quantity/Timing,TQ,0,-1,"F-R4, F-R6",,,,,$this,,,,,TQ[ServiceRequest],,,,
-8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,,basedOn[1].identifier,,,,,EIP[Identifier-PlacerAssignedOrderNumber],,,,This will be addressed in a future edition when addressing parent relationships for micro results.
-8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,,basedOn[1].type,,,,,,,"""ServiceRequest""",,
-8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,,basedOn[2].identifier,,,,,EIP[Identifier-FillerAssignedOrderNumber],,,,
-8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,,basedOn[2].type,,,,,,,"""ServiceRequest""",,
+8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,If the parent is in the message,basedOn.reference(ServiceRequest).,,,,,,,,,"When ORC-8 is valued and the ServiceRequest of the parent is in the message, then map to .basedOn.reference(ServiceRequest).  Use the ServiceRequest created as a result of the other order where ORC-2 equals ORC-8.1, and/or ORC-3 equals ORC-8.2."
+8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,If the parent is not n the message,basedOn[1].identifier,,,,,EIP[Identifier-PlacerAssignedOrderNumber],,,,
+8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,If the parent is not n the message,basedOn[1].type,,,,,,,"""ServiceRequest""",,
+8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,If the parent is not n the message,basedOn[2].identifier,,,,,EIP[Identifier-FillerAssignedOrderNumber],,,,
+8,ORC-8,Parent Order,EIP,0,-1,"F-R4, F-R6",,,,If the parent is not n the message,basedOn[2].type,,,,,,,"""ServiceRequest""",,
 9,ORC-9,Date/Time of Order Event,DTM,0,1,"F-R4, F-R6",,"IF ORC.1 IS ""NW""","ORC.element(""1"")=""NW""",,authoredOn,,dateTime,0,1,,,,,
 9,ORC-9,Date/Time of Order Event,DTM,0,1,"F-R4, F-R6",,,,,extension[2].url,,uri,1,1,,,"""http://hl7.org/fhir/StructureDefinition/businessEvent""",,
 9,ORC-9,Date/Time of Order Event,DTM,0,1,"F-R4, F-R6",,,,,extension[2].extension[1].url,,uri,1,1,,,"""date""",,

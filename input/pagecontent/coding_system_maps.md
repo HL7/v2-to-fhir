@@ -69,7 +69,6 @@ is described in the section on [mapping](#mapping) at the bottom of this page.
 * [HL70444](ConceptMap-table-hl70444-to-v2-0444.html) - Name Assembly Order  to FHIR [V2 0444](http://hl7.org/fhir/R4/v2/0444/index.html)
 * [HL70482](ConceptMap-table-hl70482-to-v3-rolecode.html) - Order Type  to FHIR [V3 RoleCode](http://hl7.org/fhir/R4/v3/RoleCode/cs.html)
 * [User0485](ConceptMap-table-hl70485-to-request-priority.html) - Extended Priority Codes  to FHIR [Request Priority](http://hl7.org/fhir/request-priority)
-* [HL70487](ConceptMap-table-hl70487-to-v2-0487.html) - Specimen Type  to FHIR [V2 0487](http://hl7.org/fhir/R4/v2/0487/index.html)
 * [HL70488](ConceptMap-table-hl70488-to-v2-0488.html) - Specimen Collection Method  to FHIR [V2 0488](http://hl7.org/fhir/R4/v2/0488/index.html)
 * [HL70490](ConceptMap-table-hl70490-to-v2-0490.html) - Specimen Reject Reason  to FHIR [V2 0490](http://hl7.org/fhir/R4/v2/0490/index.html)
 * [User0493](ConceptMap-table-hl70493-to-v2-0493.html) - Specimen Condition  to FHIR [V2 0493](http://hl7.org/fhir/R4/v2/0493/index.html)

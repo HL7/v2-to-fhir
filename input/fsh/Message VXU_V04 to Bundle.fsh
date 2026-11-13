@@ -318,19 +318,12 @@ Usage: #definition
 * group[0].element[25].extension[0].extension[1].valueInteger = -1
 * group[0].element[25].display = "Participation (for ORC)"
 * group[0].element[25].target.equivalence = #equivalent
-* group[0].element[25].target.code = #PractitionerRole[2]
-* group[0].element[25].target.display = "PractitionerRole[2]"
-* group[0].element[25].target.comment = """
-Processing of each PRT segment typically results in the creation of a new Practitioner or PractitionerRole resource. 
-
-The decision between creating a Practitioner or PractitionerRole resource may depend on the availability of data related to the practitioner's role elsewhere in the message.
-
-It may be possible to reuse a Practitioner resource in the bundle created from somewhere else in the bundle rather than creating a new resource for each PRT segment (eg, the same administering practictioner resource could be pointed to from multiple order segment groups) - if an implementer decides to do this, the system must be certain that it's the same person (same name, ID, etc) potentially even playing the same role (if the bundle uses PractitionerRole in addition to Practitioner).\
-"""
+* group[0].element[25].target.code = #Immunization[1].performer.function.coding.code
+* group[0].element[25].target.display = "= PRT-4.1"
 * group[0].element[25].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[25].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"OP\" AND PRT-4.3 EQUALS \"HL70443\""
+* group[0].element[25].target.dependsOn[0].value = "IF PRT-4.1 IN (\"OP\",\"AP\") AND PRT-4.3 EQUALS \"HL70912\""
 * group[0].element[25].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[0].element[25].target.dependsOn[1].value = "(element(\"4.1\")=\"OP\")and(element(\"4.3\")=\"HL70443\")"
+* group[0].element[25].target.dependsOn[1].value = "((element(\"4.1\")=\"OP\")or(element(\"4.1\")=\"AP\"))and(element(\"4.3\")=\"HL70912\")"
 * group[0].element[26].code = #VXU_V04.ORDER.PRT
 * group[0].element[26].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[26].extension[0].extension[0].url = "cardinalityMin"
@@ -339,12 +332,12 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[0].element[26].extension[0].extension[1].valueInteger = -1
 * group[0].element[26].display = "Participation (for ORC)"
 * group[0].element[26].target.equivalence = #equivalent
-* group[0].element[26].target.code = #Immunization[1].performer.function.coding.code
-* group[0].element[26].target.display = "= \"OP'\""
+* group[0].element[26].target.code = #Immunization[1].performer.function.coding.system
+* group[0].element[26].target.display = "= \"http://terminology.hl7.org/CodeSystem/v2-0443\""
 * group[0].element[26].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[26].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"OP\" AND PRT-4.3 EQUALS \"HL70443\""
+* group[0].element[26].target.dependsOn[0].value = "IF PRT-4.1 IN (\"OP\",\"AP\") AND PRT-4.3 EQUALS \"HL70912\""
 * group[0].element[26].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[0].element[26].target.dependsOn[1].value = "(element(\"4.1\")=\"OP\")and(element(\"4.3\")=\"HL70443\")"
+* group[0].element[26].target.dependsOn[1].value = "((element(\"4.1\")=\"OP\")or(element(\"4.1\")=\"AP\"))and(element(\"4.3\")=\"HL70912\")"
 * group[0].element[27].code = #VXU_V04.ORDER.PRT
 * group[0].element[27].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[27].extension[0].extension[0].url = "cardinalityMin"
@@ -353,12 +346,21 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[0].element[27].extension[0].extension[1].valueInteger = -1
 * group[0].element[27].display = "Participation (for ORC)"
 * group[0].element[27].target.equivalence = #equivalent
-* group[0].element[27].target.code = #Immunization[1].performer.function.coding.system
-* group[0].element[27].target.display = "= \"http://terminology.hl7.org/CodeSystem/v2-0443\""
+* group[0].element[27].target.code = #PractitionerRole[2]
+* group[0].element[27].target.display = "PractitionerRole[2]"
+* group[0].element[27].target.comment = """
+Processing of each PRT segment typically results in the creation of a new Practitioner or PractitionerRole resource. 
+
+The decision between creating a Practitioner or PractitionerRole resource may depend on the availability of data related to the practitioner's role elsewhere in the message.
+
+It may be possible to reuse a Practitioner resource in the bundle created from somewhere else in the bundle rather than creating a new resource for each PRT segment (eg, the same administering practictioner resource could be pointed to from multiple order segment groups) - if an implementer decides to do this, the system must be certain that it's the same person (same name, ID, etc) potentially even playing the same role (if the bundle uses PractitionerRole in addition to Practitioner).\
+"""
 * group[0].element[27].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[27].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"OP\" AND PRT-4.3 EQUALS \"HL70443\""
+* group[0].element[27].target.dependsOn[0].value = "IF PRT-4.1 IN (\"OP\",\"AP\") AND PRT-4.3 EQUALS \"HL70912\""
 * group[0].element[27].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[0].element[27].target.dependsOn[1].value = "(element(\"4.1\")=\"OP\")and(element(\"4.3\")=\"HL70443\")"
+* group[0].element[27].target.dependsOn[1].value = "((element(\"4.1\")=\"OP\")or(element(\"4.1\")=\"AP\"))and(element(\"4.3\")=\"HL70912\")"
+* group[0].element[27].target.dependsOn[2].property = "Narrative-Condition"
+* group[0].element[27].target.dependsOn[2].value = "Depending on the availability of the data on PRT the mapping should be to Practitioner or PractitionerRole"
 * group[0].element[28].code = #VXU_V04.ORDER.PRT
 * group[0].element[28].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[28].extension[0].extension[0].url = "cardinalityMin"
@@ -367,90 +369,88 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[0].element[28].extension[0].extension[1].valueInteger = -1
 * group[0].element[28].display = "Participation (for ORC)"
 * group[0].element[28].target.equivalence = #equivalent
-* group[0].element[28].target.code = #PractitionerRole[3]
-* group[0].element[28].target.display = "PractitionerRole[3]"
+* group[0].element[28].target.code = #Practitioner[1]
+* group[0].element[28].target.display = "Practitioner[1]"
 * group[0].element[28].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[28].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"AP\" AND PRT-4.3 EQUALS \"HL70443\""
+* group[0].element[28].target.dependsOn[0].value = "IF PRT-4.1 IN (\"OP\",\"AP\") AND PRT-4.3 EQUALS \"HL70912\""
 * group[0].element[28].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[0].element[28].target.dependsOn[1].value = "(element(\"4.1\")=\"AP\")and(element(\"4.3\")=\"HL70443\")"
-* group[0].element[29].code = #VXU_V04.ORDER.PRT
+* group[0].element[28].target.dependsOn[1].value = "((element(\"4.1\")=\"OP\")or(element(\"4.1\")=\"AP\"))and(element(\"4.3\")=\"HL70912\")"
+* group[0].element[28].target.dependsOn[2].property = "Narrative-Condition"
+* group[0].element[28].target.dependsOn[2].value = "Depending on the availability of the data on PRT the mapping should be to Practitioner or PractitionerRole"
+* group[0].element[29].code = #VXU_V04.ORDER.RXA
 * group[0].element[29].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[29].extension[0].extension[0].url = "cardinalityMin"
-* group[0].element[29].extension[0].extension[0].valueInteger = 0
+* group[0].element[29].extension[0].extension[0].valueInteger = 1
 * group[0].element[29].extension[0].extension[1].url = "cardinalityMax"
-* group[0].element[29].extension[0].extension[1].valueInteger = -1
-* group[0].element[29].display = "Participation (for ORC)"
+* group[0].element[29].extension[0].extension[1].valueInteger = 1
+* group[0].element[29].display = "Pharmacy Administration Segment"
 * group[0].element[29].target.equivalence = #equivalent
-* group[0].element[29].target.code = #Immunization[1].performer.function.coding.code
-* group[0].element[29].target.display = "= \"AP'\""
-* group[0].element[29].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[29].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"AP\" AND PRT-4.3 EQUALS \"HL70443\""
-* group[0].element[29].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[0].element[29].target.dependsOn[1].value = "(element(\"4.1\")=\"AP\")and(element(\"4.3\")=\"HL70443\")"
-* group[0].element[30].code = #VXU_V04.ORDER.PRT
+* group[0].element[29].target.code = #Immunization[1]
+* group[0].element[29].target.display = "Immunization[1]"
+* group[0].element[29].target.comment = "Incorporate RXA content into the Immunization created from the ORC segment in the same segment group."
+* group[0].element[30].code = #VXU_V04.ORDER.RXR
 * group[0].element[30].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[30].extension[0].extension[0].url = "cardinalityMin"
 * group[0].element[30].extension[0].extension[0].valueInteger = 0
 * group[0].element[30].extension[0].extension[1].url = "cardinalityMax"
-* group[0].element[30].extension[0].extension[1].valueInteger = -1
-* group[0].element[30].display = "Participation (for ORC)"
+* group[0].element[30].extension[0].extension[1].valueInteger = 1
+* group[0].element[30].display = "Pharmacy Route"
 * group[0].element[30].target.equivalence = #equivalent
-* group[0].element[30].target.code = #Immunization[1].performer.function.coding.system
-* group[0].element[30].target.display = "= \"http://terminology.hl7.org/CodeSystem/v2-0443\""
-* group[0].element[30].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[30].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"AP\" AND PRT-4.3 EQUALS \"HL70443\""
-* group[0].element[30].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[0].element[30].target.dependsOn[1].value = "(element(\"4.1\")=\"AP\")and(element(\"4.3\")=\"HL70443\")"
-* group[0].element[31].code = #VXU_V04.ORDER.RXA
+* group[0].element[30].target.code = #Immunization[1]
+* group[0].element[30].target.display = "Immunization[1]"
+* group[0].element[30].target.comment = "Incorporate RXR content into the Immunization created from the ORC segment in the same segment group."
+* group[0].element[31].code = #VXU_V04.ORDER.OBSERVATION.OBX
 * group[0].element[31].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[31].extension[0].extension[0].url = "cardinalityMin"
 * group[0].element[31].extension[0].extension[0].valueInteger = 1
 * group[0].element[31].extension[0].extension[1].url = "cardinalityMax"
 * group[0].element[31].extension[0].extension[1].valueInteger = 1
-* group[0].element[31].display = "Pharmacy Administration Segment"
+* group[0].element[31].display = "Observation/Result"
 * group[0].element[31].target.equivalence = #equivalent
-* group[0].element[31].target.code = #Immunization[1]
-* group[0].element[31].target.display = "Immunization[1]"
-* group[0].element[31].target.comment = "Incorporate RXA content into the Immunization created from the ORC segment in the same segment group."
-* group[0].element[32].code = #VXU_V04.ORDER.RXR
+* group[0].element[31].target.code = #Observation[2]
+* group[0].element[31].target.display = "Observation[2]"
+* group[0].element[31].target.dependsOn[0].property = "Computable-ANTLR"
+* group[0].element[31].target.dependsOn[0].value = "IF OBX-5 LST.count LESS THAN OR EQUALS 1 AND OBX-2 IS \"NA\""
+* group[0].element[31].target.dependsOn[1].property = "Narrative-Condition"
+* group[0].element[31].target.dependsOn[1].value = "Some observations about the immunization may map to elements within the Immuniation resource rather than an independent Observation resource. For example, funding source, patient eligibility and educational material are often sent as OBX segments but map to Immunization elements.  Specific guidance on how to map, e.g., the US CDC implementation guide on immunizations, will be provided separately at a future time TBD."
+* group[0].element[32].code = #VXU_V04.ORDER.OBSERVATION.OBX
 * group[0].element[32].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[32].extension[0].extension[0].url = "cardinalityMin"
-* group[0].element[32].extension[0].extension[0].valueInteger = 0
+* group[0].element[32].extension[0].extension[0].valueInteger = 1
 * group[0].element[32].extension[0].extension[1].url = "cardinalityMax"
 * group[0].element[32].extension[0].extension[1].valueInteger = 1
-* group[0].element[32].display = "Pharmacy Route"
+* group[0].element[32].display = "Observation/Result"
 * group[0].element[32].target.equivalence = #equivalent
-* group[0].element[32].target.code = #Immunization[1]
-* group[0].element[32].target.display = "Immunization[1]"
-* group[0].element[32].target.comment = "Incorporate RXR content into the Immunization created from the ORC segment in the same segment group."
-* group[0].element[33].code = #VXU_V04.ORDER.OBSERVATION.OBX
+* group[0].element[32].target.code = #Observation[2]
+* group[0].element[32].target.display = "Observation[2]"
+* group[0].element[32].target.dependsOn[0].property = "Computable-ANTLR"
+* group[0].element[32].target.dependsOn[0].value = "IF OBX-5 LST.count GREATER THAN 1 AND OBX-2 IS NOT \"NA\""
+* group[0].element[32].target.dependsOn[1].property = "Narrative-Condition"
+* group[0].element[32].target.dependsOn[1].value = "Some observations about the immunization may map to elements within the Immuniation resource rather than an independent Observation resource. For example, funding source, patient eligibility and educational material are often sent as OBX segments but map to Immunization elements.  Specific guidance on how to map, e.g., the US CDC implementation guide on immunizations, will be provided separately at a future time TBD."
+* group[0].element[33].code = #VXU_V04.ORDER.OBSERVATION.PRT
 * group[0].element[33].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[33].extension[0].extension[0].url = "cardinalityMin"
-* group[0].element[33].extension[0].extension[0].valueInteger = 1
+* group[0].element[33].extension[0].extension[0].valueInteger = 0
 * group[0].element[33].extension[0].extension[1].url = "cardinalityMax"
-* group[0].element[33].extension[0].extension[1].valueInteger = 1
-* group[0].element[33].display = "Observation/Result"
+* group[0].element[33].extension[0].extension[1].valueInteger = -1
+* group[0].element[33].display = "Participation (for Observation)"
 * group[0].element[33].target.equivalence = #equivalent
-* group[0].element[33].target.code = #Observation[2]
-* group[0].element[33].target.display = "Observation[2]"
+* group[0].element[33].target.code = #Device[2]
+* group[0].element[33].target.display = "Device[2]"
 * group[0].element[33].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[33].target.dependsOn[0].value = "IF OBX-5 LST.count LESS THAN OR EQUALS 1 AND OBX-2 IS \"NA\""
-* group[0].element[33].target.dependsOn[1].property = "Narrative-Condition"
-* group[0].element[33].target.dependsOn[1].value = "Some observations about the immunization may map to elements within the Immuniation resource rather than an independent Observation resource. For example, funding source, patient eligibility and educational material are often sent as OBX segments but map to Immunization elements.  Specific guidance on how to map, e.g., the US CDC implementation guide on immunizations, will be provided separately at a future time TBD."
-* group[0].element[34].code = #VXU_V04.ORDER.OBSERVATION.OBX
+* group[0].element[33].target.dependsOn[0].value = "IF PRT-10 VALUED"
+* group[0].element[34].code = #VXU_V04.ORDER.OBSERVATION.PRT
 * group[0].element[34].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[34].extension[0].extension[0].url = "cardinalityMin"
-* group[0].element[34].extension[0].extension[0].valueInteger = 1
+* group[0].element[34].extension[0].extension[0].valueInteger = 0
 * group[0].element[34].extension[0].extension[1].url = "cardinalityMax"
-* group[0].element[34].extension[0].extension[1].valueInteger = 1
-* group[0].element[34].display = "Observation/Result"
+* group[0].element[34].extension[0].extension[1].valueInteger = -1
+* group[0].element[34].display = "Participation (for Observation)"
 * group[0].element[34].target.equivalence = #equivalent
 * group[0].element[34].target.code = #Observation[2]
 * group[0].element[34].target.display = "Observation[2]"
 * group[0].element[34].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[34].target.dependsOn[0].value = "IF OBX-5 LST.count GREATER THAN 1 AND OBX-2 IS NOT \"NA\""
-* group[0].element[34].target.dependsOn[1].property = "Narrative-Condition"
-* group[0].element[34].target.dependsOn[1].value = "Some observations about the immunization may map to elements within the Immuniation resource rather than an independent Observation resource. For example, funding source, patient eligibility and educational material are often sent as OBX segments but map to Immunization elements.  Specific guidance on how to map, e.g., the US CDC implementation guide on immunizations, will be provided separately at a future time TBD."
+* group[0].element[34].target.dependsOn[0].value = "IF PRT-9 VALUED OR IF PRT-14 VALUED"
 * group[0].element[35].code = #VXU_V04.ORDER.OBSERVATION.PRT
 * group[0].element[35].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[35].extension[0].extension[0].url = "cardinalityMin"
@@ -459,44 +459,20 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[0].element[35].extension[0].extension[1].valueInteger = -1
 * group[0].element[35].display = "Participation (for Observation)"
 * group[0].element[35].target.equivalence = #equivalent
-* group[0].element[35].target.code = #Device[2]
-* group[0].element[35].target.display = "Device[2]"
+* group[0].element[35].target.code = #PractitionerRole[4]
+* group[0].element[35].target.display = "PractitionerRole[4]"
 * group[0].element[35].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[35].target.dependsOn[0].value = "IF PRT-10 VALUED"
-* group[0].element[36].code = #VXU_V04.ORDER.OBSERVATION.PRT
+* group[0].element[35].target.dependsOn[0].value = "IF PRT-5 VALUED"
+* group[0].element[36].code = #VXU_V04.ORDER.OBSERVATION.NTE
 * group[0].element[36].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[0].element[36].extension[0].extension[0].url = "cardinalityMin"
 * group[0].element[36].extension[0].extension[0].valueInteger = 0
 * group[0].element[36].extension[0].extension[1].url = "cardinalityMax"
 * group[0].element[36].extension[0].extension[1].valueInteger = -1
-* group[0].element[36].display = "Participation (for Observation)"
+* group[0].element[36].display = "Notes (Regarding Immunization)"
 * group[0].element[36].target.equivalence = #equivalent
-* group[0].element[36].target.code = #Observation[2]
-* group[0].element[36].target.display = "Observation[2]"
-* group[0].element[36].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[36].target.dependsOn[0].value = "IF PRT-9 VALUED OR IF PRT-14 VALUED"
-* group[0].element[37].code = #VXU_V04.ORDER.OBSERVATION.PRT
-* group[0].element[37].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
-* group[0].element[37].extension[0].extension[0].url = "cardinalityMin"
-* group[0].element[37].extension[0].extension[0].valueInteger = 0
-* group[0].element[37].extension[0].extension[1].url = "cardinalityMax"
-* group[0].element[37].extension[0].extension[1].valueInteger = -1
-* group[0].element[37].display = "Participation (for Observation)"
-* group[0].element[37].target.equivalence = #equivalent
-* group[0].element[37].target.code = #PractitionerRole[4]
-* group[0].element[37].target.display = "PractitionerRole[4]"
-* group[0].element[37].target.dependsOn[0].property = "Computable-ANTLR"
-* group[0].element[37].target.dependsOn[0].value = "IF PRT-5 VALUED"
-* group[0].element[38].code = #VXU_V04.ORDER.OBSERVATION.NTE
-* group[0].element[38].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
-* group[0].element[38].extension[0].extension[0].url = "cardinalityMin"
-* group[0].element[38].extension[0].extension[0].valueInteger = 0
-* group[0].element[38].extension[0].extension[1].url = "cardinalityMax"
-* group[0].element[38].extension[0].extension[1].valueInteger = -1
-* group[0].element[38].display = "Notes (Regarding Immunization)"
-* group[0].element[38].target.equivalence = #equivalent
-* group[0].element[38].target.code = #Observation[2].note
-* group[0].element[38].target.display = "Observation[2].note"
+* group[0].element[36].target.code = #Observation[2].note
+* group[0].element[36].target.display = "Observation[2].note"
 * group[1].target = "http://hl7.org/fhir/StructureDefinition/Bundle"
 * group[1].targetVersion = "6.0.0"
 * group[1].element[0].code = #VXU_V04.MSH
@@ -799,19 +775,12 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[1].element[25].extension[0].extension[1].valueInteger = -1
 * group[1].element[25].display = "Participation (for ORC)"
 * group[1].element[25].target.equivalence = #equivalent
-* group[1].element[25].target.code = #PractitionerRole[2]
-* group[1].element[25].target.display = "PractitionerRole[2]"
-* group[1].element[25].target.comment = """
-Processing of each PRT segment typically results in the creation of a new Practitioner or PractitionerRole resource. 
-
-The decision between creating a Practitioner or PractitionerRole resource may depend on the availability of data related to the practitioner's role elsewhere in the message.
-
-It may be possible to reuse a Practitioner resource in the bundle created from somewhere else in the bundle rather than creating a new resource for each PRT segment (eg, the same administering practictioner resource could be pointed to from multiple order segment groups) - if an implementer decides to do this, the system must be certain that it's the same person (same name, ID, etc) potentially even playing the same role (if the bundle uses PractitionerRole in addition to Practitioner).\
-"""
+* group[1].element[25].target.code = #Immunization[1].performer.function.coding.code
+* group[1].element[25].target.display = "= PRT-4.1"
 * group[1].element[25].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[25].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"OP\" AND PRT-4.3 EQUALS \"HL70443\""
+* group[1].element[25].target.dependsOn[0].value = "IF PRT-4.1 IN (\"OP\",\"AP\") AND PRT-4.3 EQUALS \"HL70912\""
 * group[1].element[25].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[1].element[25].target.dependsOn[1].value = "(element(\"4.1\")=\"OP\")and(element(\"4.3\")=\"HL70443\")"
+* group[1].element[25].target.dependsOn[1].value = "((element(\"4.1\")=\"OP\")or(element(\"4.1\")=\"AP\"))and(element(\"4.3\")=\"HL70912\")"
 * group[1].element[26].code = #VXU_V04.ORDER.PRT
 * group[1].element[26].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[26].extension[0].extension[0].url = "cardinalityMin"
@@ -820,12 +789,12 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[1].element[26].extension[0].extension[1].valueInteger = -1
 * group[1].element[26].display = "Participation (for ORC)"
 * group[1].element[26].target.equivalence = #equivalent
-* group[1].element[26].target.code = #Immunization[1].performer.function.coding.code
-* group[1].element[26].target.display = "= \"OP'\""
+* group[1].element[26].target.code = #Immunization[1].performer.function.coding.system
+* group[1].element[26].target.display = "= \"http://terminology.hl7.org/CodeSystem/v2-0443\""
 * group[1].element[26].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[26].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"OP\" AND PRT-4.3 EQUALS \"HL70443\""
+* group[1].element[26].target.dependsOn[0].value = "IF PRT-4.1 IN (\"OP\",\"AP\") AND PRT-4.3 EQUALS \"HL70912\""
 * group[1].element[26].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[1].element[26].target.dependsOn[1].value = "(element(\"4.1\")=\"OP\")and(element(\"4.3\")=\"HL70443\")"
+* group[1].element[26].target.dependsOn[1].value = "((element(\"4.1\")=\"OP\")or(element(\"4.1\")=\"AP\"))and(element(\"4.3\")=\"HL70912\")"
 * group[1].element[27].code = #VXU_V04.ORDER.PRT
 * group[1].element[27].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[27].extension[0].extension[0].url = "cardinalityMin"
@@ -834,12 +803,21 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[1].element[27].extension[0].extension[1].valueInteger = -1
 * group[1].element[27].display = "Participation (for ORC)"
 * group[1].element[27].target.equivalence = #equivalent
-* group[1].element[27].target.code = #Immunization[1].performer.function.coding.system
-* group[1].element[27].target.display = "= \"http://terminology.hl7.org/CodeSystem/v2-0443\""
+* group[1].element[27].target.code = #PractitionerRole[2]
+* group[1].element[27].target.display = "PractitionerRole[2]"
+* group[1].element[27].target.comment = """
+Processing of each PRT segment typically results in the creation of a new Practitioner or PractitionerRole resource. 
+
+The decision between creating a Practitioner or PractitionerRole resource may depend on the availability of data related to the practitioner's role elsewhere in the message.
+
+It may be possible to reuse a Practitioner resource in the bundle created from somewhere else in the bundle rather than creating a new resource for each PRT segment (eg, the same administering practictioner resource could be pointed to from multiple order segment groups) - if an implementer decides to do this, the system must be certain that it's the same person (same name, ID, etc) potentially even playing the same role (if the bundle uses PractitionerRole in addition to Practitioner).\
+"""
 * group[1].element[27].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[27].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"OP\" AND PRT-4.3 EQUALS \"HL70443\""
+* group[1].element[27].target.dependsOn[0].value = "IF PRT-4.1 IN (\"OP\",\"AP\") AND PRT-4.3 EQUALS \"HL70912\""
 * group[1].element[27].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[1].element[27].target.dependsOn[1].value = "(element(\"4.1\")=\"OP\")and(element(\"4.3\")=\"HL70443\")"
+* group[1].element[27].target.dependsOn[1].value = "((element(\"4.1\")=\"OP\")or(element(\"4.1\")=\"AP\"))and(element(\"4.3\")=\"HL70912\")"
+* group[1].element[27].target.dependsOn[2].property = "Narrative-Condition"
+* group[1].element[27].target.dependsOn[2].value = "Depending on the availability of the data on PRT the mapping should be to Practitioner or PractitionerRole"
 * group[1].element[28].code = #VXU_V04.ORDER.PRT
 * group[1].element[28].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[28].extension[0].extension[0].url = "cardinalityMin"
@@ -848,90 +826,88 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[1].element[28].extension[0].extension[1].valueInteger = -1
 * group[1].element[28].display = "Participation (for ORC)"
 * group[1].element[28].target.equivalence = #equivalent
-* group[1].element[28].target.code = #PractitionerRole[3]
-* group[1].element[28].target.display = "PractitionerRole[3]"
+* group[1].element[28].target.code = #Practitioner[1]
+* group[1].element[28].target.display = "Practitioner[1]"
 * group[1].element[28].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[28].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"AP\" AND PRT-4.3 EQUALS \"HL70443\""
+* group[1].element[28].target.dependsOn[0].value = "IF PRT-4.1 IN (\"OP\",\"AP\") AND PRT-4.3 EQUALS \"HL70912\""
 * group[1].element[28].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[1].element[28].target.dependsOn[1].value = "(element(\"4.1\")=\"AP\")and(element(\"4.3\")=\"HL70443\")"
-* group[1].element[29].code = #VXU_V04.ORDER.PRT
+* group[1].element[28].target.dependsOn[1].value = "((element(\"4.1\")=\"OP\")or(element(\"4.1\")=\"AP\"))and(element(\"4.3\")=\"HL70912\")"
+* group[1].element[28].target.dependsOn[2].property = "Narrative-Condition"
+* group[1].element[28].target.dependsOn[2].value = "Depending on the availability of the data on PRT the mapping should be to Practitioner or PractitionerRole"
+* group[1].element[29].code = #VXU_V04.ORDER.RXA
 * group[1].element[29].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[29].extension[0].extension[0].url = "cardinalityMin"
-* group[1].element[29].extension[0].extension[0].valueInteger = 0
+* group[1].element[29].extension[0].extension[0].valueInteger = 1
 * group[1].element[29].extension[0].extension[1].url = "cardinalityMax"
-* group[1].element[29].extension[0].extension[1].valueInteger = -1
-* group[1].element[29].display = "Participation (for ORC)"
+* group[1].element[29].extension[0].extension[1].valueInteger = 1
+* group[1].element[29].display = "Pharmacy Administration Segment"
 * group[1].element[29].target.equivalence = #equivalent
-* group[1].element[29].target.code = #Immunization[1].performer.function.coding.code
-* group[1].element[29].target.display = "= \"AP'\""
-* group[1].element[29].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[29].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"AP\" AND PRT-4.3 EQUALS \"HL70443\""
-* group[1].element[29].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[1].element[29].target.dependsOn[1].value = "(element(\"4.1\")=\"AP\")and(element(\"4.3\")=\"HL70443\")"
-* group[1].element[30].code = #VXU_V04.ORDER.PRT
+* group[1].element[29].target.code = #Immunization[1]
+* group[1].element[29].target.display = "Immunization[1]"
+* group[1].element[29].target.comment = "Incorporate RXA content into the Immunization created from the ORC segment in the same segment group."
+* group[1].element[30].code = #VXU_V04.ORDER.RXR
 * group[1].element[30].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[30].extension[0].extension[0].url = "cardinalityMin"
 * group[1].element[30].extension[0].extension[0].valueInteger = 0
 * group[1].element[30].extension[0].extension[1].url = "cardinalityMax"
-* group[1].element[30].extension[0].extension[1].valueInteger = -1
-* group[1].element[30].display = "Participation (for ORC)"
+* group[1].element[30].extension[0].extension[1].valueInteger = 1
+* group[1].element[30].display = "Pharmacy Route"
 * group[1].element[30].target.equivalence = #equivalent
-* group[1].element[30].target.code = #Immunization[1].performer.function.coding.system
-* group[1].element[30].target.display = "= \"http://terminology.hl7.org/CodeSystem/v2-0443\""
-* group[1].element[30].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[30].target.dependsOn[0].value = "IF PRT-4.1 EQUALS \"AP\" AND PRT-4.3 EQUALS \"HL70443\""
-* group[1].element[30].target.dependsOn[1].property = "Computable-FHIRPath"
-* group[1].element[30].target.dependsOn[1].value = "(element(\"4.1\")=\"AP\")and(element(\"4.3\")=\"HL70443\")"
-* group[1].element[31].code = #VXU_V04.ORDER.RXA
+* group[1].element[30].target.code = #Immunization[1]
+* group[1].element[30].target.display = "Immunization[1]"
+* group[1].element[30].target.comment = "Incorporate RXR content into the Immunization created from the ORC segment in the same segment group."
+* group[1].element[31].code = #VXU_V04.ORDER.OBSERVATION.OBX
 * group[1].element[31].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[31].extension[0].extension[0].url = "cardinalityMin"
 * group[1].element[31].extension[0].extension[0].valueInteger = 1
 * group[1].element[31].extension[0].extension[1].url = "cardinalityMax"
 * group[1].element[31].extension[0].extension[1].valueInteger = 1
-* group[1].element[31].display = "Pharmacy Administration Segment"
+* group[1].element[31].display = "Observation/Result"
 * group[1].element[31].target.equivalence = #equivalent
-* group[1].element[31].target.code = #Immunization[1]
-* group[1].element[31].target.display = "Immunization[1]"
-* group[1].element[31].target.comment = "Incorporate RXA content into the Immunization created from the ORC segment in the same segment group."
-* group[1].element[32].code = #VXU_V04.ORDER.RXR
+* group[1].element[31].target.code = #Observation[2]
+* group[1].element[31].target.display = "Observation[2]"
+* group[1].element[31].target.dependsOn[0].property = "Computable-ANTLR"
+* group[1].element[31].target.dependsOn[0].value = "IF OBX-5 LST.count LESS THAN OR EQUALS 1 AND OBX-2 IS \"NA\""
+* group[1].element[31].target.dependsOn[1].property = "Narrative-Condition"
+* group[1].element[31].target.dependsOn[1].value = "Some observations about the immunization may map to elements within the Immuniation resource rather than an independent Observation resource. For example, funding source, patient eligibility and educational material are often sent as OBX segments but map to Immunization elements.  Specific guidance on how to map, e.g., the US CDC implementation guide on immunizations, will be provided separately at a future time TBD."
+* group[1].element[32].code = #VXU_V04.ORDER.OBSERVATION.OBX
 * group[1].element[32].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[32].extension[0].extension[0].url = "cardinalityMin"
-* group[1].element[32].extension[0].extension[0].valueInteger = 0
+* group[1].element[32].extension[0].extension[0].valueInteger = 1
 * group[1].element[32].extension[0].extension[1].url = "cardinalityMax"
 * group[1].element[32].extension[0].extension[1].valueInteger = 1
-* group[1].element[32].display = "Pharmacy Route"
+* group[1].element[32].display = "Observation/Result"
 * group[1].element[32].target.equivalence = #equivalent
-* group[1].element[32].target.code = #Immunization[1]
-* group[1].element[32].target.display = "Immunization[1]"
-* group[1].element[32].target.comment = "Incorporate RXR content into the Immunization created from the ORC segment in the same segment group."
-* group[1].element[33].code = #VXU_V04.ORDER.OBSERVATION.OBX
+* group[1].element[32].target.code = #Observation[2]
+* group[1].element[32].target.display = "Observation[2]"
+* group[1].element[32].target.dependsOn[0].property = "Computable-ANTLR"
+* group[1].element[32].target.dependsOn[0].value = "IF OBX-5 LST.count GREATER THAN 1 AND OBX-2 IS NOT \"NA\""
+* group[1].element[32].target.dependsOn[1].property = "Narrative-Condition"
+* group[1].element[32].target.dependsOn[1].value = "Some observations about the immunization may map to elements within the Immuniation resource rather than an independent Observation resource. For example, funding source, patient eligibility and educational material are often sent as OBX segments but map to Immunization elements.  Specific guidance on how to map, e.g., the US CDC implementation guide on immunizations, will be provided separately at a future time TBD."
+* group[1].element[33].code = #VXU_V04.ORDER.OBSERVATION.PRT
 * group[1].element[33].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[33].extension[0].extension[0].url = "cardinalityMin"
-* group[1].element[33].extension[0].extension[0].valueInteger = 1
+* group[1].element[33].extension[0].extension[0].valueInteger = 0
 * group[1].element[33].extension[0].extension[1].url = "cardinalityMax"
-* group[1].element[33].extension[0].extension[1].valueInteger = 1
-* group[1].element[33].display = "Observation/Result"
+* group[1].element[33].extension[0].extension[1].valueInteger = -1
+* group[1].element[33].display = "Participation (for Observation)"
 * group[1].element[33].target.equivalence = #equivalent
-* group[1].element[33].target.code = #Observation[2]
-* group[1].element[33].target.display = "Observation[2]"
+* group[1].element[33].target.code = #Device[2]
+* group[1].element[33].target.display = "Device[2]"
 * group[1].element[33].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[33].target.dependsOn[0].value = "IF OBX-5 LST.count LESS THAN OR EQUALS 1 AND OBX-2 IS \"NA\""
-* group[1].element[33].target.dependsOn[1].property = "Narrative-Condition"
-* group[1].element[33].target.dependsOn[1].value = "Some observations about the immunization may map to elements within the Immuniation resource rather than an independent Observation resource. For example, funding source, patient eligibility and educational material are often sent as OBX segments but map to Immunization elements.  Specific guidance on how to map, e.g., the US CDC implementation guide on immunizations, will be provided separately at a future time TBD."
-* group[1].element[34].code = #VXU_V04.ORDER.OBSERVATION.OBX
+* group[1].element[33].target.dependsOn[0].value = "IF PRT-10 VALUED"
+* group[1].element[34].code = #VXU_V04.ORDER.OBSERVATION.PRT
 * group[1].element[34].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[34].extension[0].extension[0].url = "cardinalityMin"
-* group[1].element[34].extension[0].extension[0].valueInteger = 1
+* group[1].element[34].extension[0].extension[0].valueInteger = 0
 * group[1].element[34].extension[0].extension[1].url = "cardinalityMax"
-* group[1].element[34].extension[0].extension[1].valueInteger = 1
-* group[1].element[34].display = "Observation/Result"
+* group[1].element[34].extension[0].extension[1].valueInteger = -1
+* group[1].element[34].display = "Participation (for Observation)"
 * group[1].element[34].target.equivalence = #equivalent
 * group[1].element[34].target.code = #Observation[2]
 * group[1].element[34].target.display = "Observation[2]"
 * group[1].element[34].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[34].target.dependsOn[0].value = "IF OBX-5 LST.count GREATER THAN 1 AND OBX-2 IS NOT \"NA\""
-* group[1].element[34].target.dependsOn[1].property = "Narrative-Condition"
-* group[1].element[34].target.dependsOn[1].value = "Some observations about the immunization may map to elements within the Immuniation resource rather than an independent Observation resource. For example, funding source, patient eligibility and educational material are often sent as OBX segments but map to Immunization elements.  Specific guidance on how to map, e.g., the US CDC implementation guide on immunizations, will be provided separately at a future time TBD."
+* group[1].element[34].target.dependsOn[0].value = "IF PRT-9 VALUED OR IF PRT-14 VALUED"
 * group[1].element[35].code = #VXU_V04.ORDER.OBSERVATION.PRT
 * group[1].element[35].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[35].extension[0].extension[0].url = "cardinalityMin"
@@ -940,41 +916,17 @@ It may be possible to reuse a Practitioner resource in the bundle created from s
 * group[1].element[35].extension[0].extension[1].valueInteger = -1
 * group[1].element[35].display = "Participation (for Observation)"
 * group[1].element[35].target.equivalence = #equivalent
-* group[1].element[35].target.code = #Device[2]
-* group[1].element[35].target.display = "Device[2]"
+* group[1].element[35].target.code = #PractitionerRole[4]
+* group[1].element[35].target.display = "PractitionerRole[4]"
 * group[1].element[35].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[35].target.dependsOn[0].value = "IF PRT-10 VALUED"
-* group[1].element[36].code = #VXU_V04.ORDER.OBSERVATION.PRT
+* group[1].element[35].target.dependsOn[0].value = "IF PRT-5 VALUED"
+* group[1].element[36].code = #VXU_V04.ORDER.OBSERVATION.NTE
 * group[1].element[36].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
 * group[1].element[36].extension[0].extension[0].url = "cardinalityMin"
 * group[1].element[36].extension[0].extension[0].valueInteger = 0
 * group[1].element[36].extension[0].extension[1].url = "cardinalityMax"
 * group[1].element[36].extension[0].extension[1].valueInteger = -1
-* group[1].element[36].display = "Participation (for Observation)"
+* group[1].element[36].display = "Notes (Regarding Immunization)"
 * group[1].element[36].target.equivalence = #equivalent
-* group[1].element[36].target.code = #Observation[2]
-* group[1].element[36].target.display = "Observation[2]"
-* group[1].element[36].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[36].target.dependsOn[0].value = "IF PRT-9 VALUED OR IF PRT-14 VALUED"
-* group[1].element[37].code = #VXU_V04.ORDER.OBSERVATION.PRT
-* group[1].element[37].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
-* group[1].element[37].extension[0].extension[0].url = "cardinalityMin"
-* group[1].element[37].extension[0].extension[0].valueInteger = 0
-* group[1].element[37].extension[0].extension[1].url = "cardinalityMax"
-* group[1].element[37].extension[0].extension[1].valueInteger = -1
-* group[1].element[37].display = "Participation (for Observation)"
-* group[1].element[37].target.equivalence = #equivalent
-* group[1].element[37].target.code = #PractitionerRole[4]
-* group[1].element[37].target.display = "PractitionerRole[4]"
-* group[1].element[37].target.dependsOn[0].property = "Computable-ANTLR"
-* group[1].element[37].target.dependsOn[0].value = "IF PRT-5 VALUED"
-* group[1].element[38].code = #VXU_V04.ORDER.OBSERVATION.NTE
-* group[1].element[38].extension[0].url = "http://hl7.org/fhir/uv/v2mappings/StructureDefinition/TypeInfo"
-* group[1].element[38].extension[0].extension[0].url = "cardinalityMin"
-* group[1].element[38].extension[0].extension[0].valueInteger = 0
-* group[1].element[38].extension[0].extension[1].url = "cardinalityMax"
-* group[1].element[38].extension[0].extension[1].valueInteger = -1
-* group[1].element[38].display = "Notes (Regarding Immunization)"
-* group[1].element[38].target.equivalence = #equivalent
-* group[1].element[38].target.code = #Observation[2].note
-* group[1].element[38].target.display = "Observation[2].note"
+* group[1].element[36].target.code = #Observation[2].note
+* group[1].element[36].target.display = "Observation[2].note"

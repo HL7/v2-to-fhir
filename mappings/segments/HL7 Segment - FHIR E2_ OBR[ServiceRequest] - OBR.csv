@@ -1,4 +1,4 @@
-HL7 v2,,,,,,FHIR Version,,Condition (IF True),,,HL7 FHIR,,,,,,,,,Comments
+b,,,,,,FHIR Version,,Condition (IF True),,,HL7 FHIR,,,,,,,,,Comments
 Sort Order,Identifier,Name,Data Type,Cardinality - Min,Cardinality - Max,Core Version,Incubator Version,Computable ANTLR,Computable FHIRPath,Narrative,FHIR Attribute,,Data Type,Cardinality - Min,Cardinality - Max,Data Type Mapping,"Vocabulary Mapping
 (IS, ID, CE, CNE, CWE)",Assignment,,
 0,OBR,,,,,"F-R4, F-R6",,,,,intent,,,,,,,"""order""",,
@@ -71,7 +71,8 @@ Sort Order,Identifier,Name,Data Type,Cardinality - Min,Cardinality - Max,Core Ve
 53,OBR-53,Alternate Placer Order Number,CX,0,-1,"F-R4, F-R6",,,,,identifier[3],,Identifier,0,-1,CX[Identifier],,,,
 53,OBR-53,Alternate Placer Order Number,CX,0,-1,"F-R4, F-R6",,,,,identifier[3].type.coding.code,,code,0,1,,,"""PLAC""",,
 53,OBR-53,Alternate Placer Order Number,CX,0,-1,"F-R4, F-R6",,,,,identifier[3].type.coding.system,,uri,0,1,,,"""http://terminology.hl7.org/CodeSystem/v2-0203""",,
-54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,,basedOn[1].identifier,,,,,EIP[Identifier-PlacerAssignedOrderNumber],,,,This will be addressed in a future edition when addressing parent relationships for micro results.
-54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,,basedOn[1].type,,,,,,,"""ServiceRequest""",,
-54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,,basedOn[2].identifier,,,,,EIP[Identifier-FillerAssignedOrderNumber],,,,
-54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,,basedOn[2].type,,,,,,,"""ServiceRequest""",,
+54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,If the parent is in the message,basedOn.reference(ServiceRequest),,,,,,,,,"When OBR-54 is valued and the ServiceRequest of the parent is in the message, then map to .basedOn.reference(ServiceRequest).  Use the ServiceRequest created as a result of the other order where OBR-2 equals OBR-54.1, and/or OBR-3 equals OBR-54.2."
+54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,If the parent is not n the message,basedOn[1].identifier,,,,,EIP[Identifier-PlacerAssignedOrderNumber],,,,This will be addressed in a future edition when addressing parent relationships for micro results.
+54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,If the parent is not n the message,basedOn[1].type,,,,,,,"""ServiceRequest""",,
+54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,If the parent is not n the message,basedOn[2].identifier,,,,,EIP[Identifier-FillerAssignedOrderNumber],,,,
+54,OBR-54,Parent Order,EIP,0,1,"F-R4, F-R6",,,,If the parent is not n the message,basedOn[2].type,,,,,,,"""ServiceRequest""",,
